@@ -441,7 +441,11 @@ const App = (() => {
   async function batDau() {
     docCD(); tam = (await Kho.mo()).tam; await napLai(); ganSuKien(); ve();
     try { navigator.storage?.persist?.(); } catch (e) { }
-    if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.BAN_XEM_THU) navigator.serviceWorker.register('sw.js').catch(() => { });
+    if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.BAN_XEM_THU) {
+      const cu = navigator.serviceWorker.controller; // có bản mới thì tự tải lại, trừ khi đang nhập dở
+      navigator.serviceWorker.addEventListener('controllerchange', () => { if (!cu) return; if (to) bao('Có bản mới', 'Tải lại', () => location.reload()); else location.reload(); });
+      navigator.serviceWorker.register('sw.js').catch(() => { });
+    }
     await linkCaiDat(); layTroi(); dongBo(true);
   }
   return { batDau, LAM, ve, dongBo, layTroi, get d() { return d; }, get cd() { return cd; }, csvNgay, csvDong, tomTat, vuNay, nhapTep };

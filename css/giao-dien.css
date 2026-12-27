@@ -118,12 +118,12 @@ th:first-child,td:first-child{text-align:left}
 .bai.gap .ad{border-color:var(--do)}
 .bai a{display:inline-block;padding:6px 0;font-size:16px;overflow-wrap:anywhere}
 /* Tờ nhập liệu */
-.to{position:fixed;inset:0;z-index:20;background:#fff;overflow-y:auto;overscroll-behavior:contain}
-.to[hidden]{display:none}
-.to header{position:sticky;top:0;z-index:2;background:var(--rom);padding:8px 0}
-.to header .rong{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.to header button{background:none;border:0;min-width:52px;min-height:52px;display:grid;place-items:center;margin-right:-12px}
-.to form{padding-top:14px;padding-bottom:120px;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+#to{position:fixed;inset:0;z-index:20;background:#fff;overflow-y:auto;overscroll-behavior:contain}
+#to[hidden]{display:none}
+#to header{position:sticky;top:0;z-index:2;background:var(--rom);padding:8px 0}
+#to header .rong{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#to header button{background:none;border:0;min-width:52px;min-height:52px;display:grid;place-items:center;margin-right:-12px}
+#to form{padding-top:14px;padding-bottom:120px;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
 .chan{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1.500px solid var(--vien);padding:10px 0 14px}
 fieldset{border:0;margin:0;padding:0}
 label.o,legend{display:block;font-weight:600;margin-bottom:6px;padding:0}
@@ -160,4 +160,4 @@ nav.duoi button[aria-current=page]{color:var(--dat);font-weight:700;box-shadow:i
 .tt i{width:11px;height:11px;border-radius:50%;background:var(--la);flex:none}
 .tt.cho i{background:#fff;border:3px solid var(--nau)}
 @media (min-width:700px){.anhds{grid-template-columns:repeat(5,minmax(0,1fr))}}
-@media (prefers-reduced-motion:no-preference){.to{animation:len .18s ease-out}@keyframes len{from{transform:translateY(24px);opacity:.4}}}
+@media (prefers-reduced-motion:no-preference){#to{animation:len .18s ease-out}@keyframes len{from{transform:translateY(24px);opacity:.4}}}
