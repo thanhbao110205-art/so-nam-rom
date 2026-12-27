@@ -54,6 +54,7 @@ Trên iPhone, ứng dụng ở màn hình chính có bộ nhớ riêng với Saf
 - Tài liệu: `js/thu-vien.js`
 - Màu và cỡ chữ: `css/giao-dien.css`
 - Sửa xong nhớ tăng số ở dòng `BAN` trong `sw.js`, nếu không điện thoại vẫn mở bản cũ.
+- Trước khi đưa lên, chạy kiểm tra trên máy tính có cài Node.js: `node --test kiem-tra/tinh-toan.test.js`. Có dòng `not ok` thì chưa đưa lên. Tệp `kiem-tra/thao-tac.test.js` kiểm tra thao tác bấm, cần cài thêm Playwright.
 
 ## Giới hạn cần biết
 

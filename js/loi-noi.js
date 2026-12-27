@@ -49,17 +49,24 @@ const LoiNoi = (() => {
     return ra.join(' ');
   }
 
+  /* Bỏ những số không phải số đo: "dòng 3", "đợt 1", "2 lần", "10 giờ", "3 người", "500 nghìn".
+     Nếu để lại, câu "hái dòng 3 được 5 ký" sẽ bị hiểu thành hái 3 ký. Tạ thì đổi ra ký. */
+  const boSoPhu = s => s
+    .replace(/ (\d+(?:\.\d+)?) tạ(?: (\d+(?:\.\d+)?)(?= (?:ký|kí|kg|cân)\s))?(?=\s)/g, (_, ta, le) => ' ' + (Number(ta) * 100 + Number(le || 0)))
+    .replace(/ \d+(?:\.\d+)? (dòng|luống|lần|đợt|lứa|người|công|giờ|tiếng|phút|ngày|bữa|buổi|nghìn|ngàn|triệu|đồng)(?=\s)| (dòng|luống|lần|đợt|lứa|ngày|tháng|lô)(?: số| thứ)? \d+(?:\.\d+)?(?=\s)/g, (_, a, b) => ' ' + (a || b));
+
   const SO = '(\\d+(?:\\.\\d+)?)';
-  /* Tìm số đứng sau một từ khóa, nhưng không nhảy qua từ khóa khác */
+  /* Tìm số đứng sau một từ khóa, nhưng không nhảy qua từ khóa khác.
+     Từ khóa phải đứng riêng một tiếng, để "thuê", "thuốc" không bị hiểu là "thu" */
   function sau(s, khoa, chan, xa = 24) {
-    const re = new RegExp('(?:' + khoa + ')([^0-9,]{0,' + xa + '})' + SO, 'g');
+    const re = new RegExp('\\s(?:' + khoa + ')(?=[\\s\\d:])([^0-9,]{0,' + xa + '})' + SO, 'g');
     let m;
     while ((m = re.exec(s))) if (!chan.test(m[1])) return Number(m[2]);
     return null;
   }
 
   function doc(cau, gio = new Date().getHours()) {
-    const s = ' ' + doiSo(cau) + ' ';
+    const s = boSoPhu(' ' + doiSo(cau) + ' ');
     const kq = {};
     const nhiet = n => n !== null && n >= 10 && n <= 80;
     const chanNhiet = /tưới|hái|mưa|chiều|bán/;
@@ -70,7 +77,7 @@ const LoiNoi = (() => {
       if (nhiet(v)) kq[gio < 12 ? 'moSang' : 'moChieu'] = v;
     }
     if (/không (có )?tưới|chưa tưới|khỏi tưới/.test(s)) kq.tuoi = 0;
-    else { v = sau(s, 'tưới', /hái|mưa|độ|mô/); if (v !== null && v <= 500 && !new RegExp('tưới[^0-9,]*' + v + ' lần').test(s)) kq.tuoi = v; }
+    else { v = sau(s, 'tưới', /hái|mưa|độ|mô/); if (v !== null && v <= 500) kq.tuoi = v; }
     if (/không (có )?mưa|hổng mưa|chưa mưa/.test(s)) kq.mua = 'không';
     else {
       const m = s.match(/mưa[^0-9,]{0,12}?(nhỏ|nhẹ|lâm râm|ít|vừa|lớn|to|nhiều|nặng)(?=\s)/);

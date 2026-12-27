@@ -111,13 +111,26 @@ const PhanTich = (() => {
 
   /* CẢNH BÁO: ghép ngày của vụ, số đo gần nhất và dự báo thời tiết thành việc cần làm.
      muc: 'gap' làm ngay, 'nhac' việc nên làm, 'biet' thông tin */
-  function canhBao({ vu, homNay, nhatky = [], troi = null, ng = NGUONG }) {
+  function canhBao({ vu, homNay, nhatky = [], troi = null, ng = NGUONG, tenDong = () => '' }) {
     const ra = [], them = (muc, chu, vi) => ra.push({ muc, chu, vi });
     const n = vu.ngayMeo ? T.soNgay(vu.ngayMeo, homNay) : null;
     const thang = Number(homNay.split('-')[1]);
     const gan = nhatky.filter(x => !x.xoa && x.vuId === vu.id && T.soNgay(x.ngay, homNay) >= 0 && T.soNgay(x.ngay, homNay) <= 1)
       .sort((a, b) => (a.ngay + (a.capNhat || 0)).localeCompare(b.ngay + (b.capNhat || 0)));
-    const cuoi = gan[gan.length - 1];
+    /* Mỗi dòng nấm lấy số mới nhất của riêng nó, để đo dòng sau không che mất dòng trước đang nóng */
+    const doMo = {}, doAm = {};
+    for (const x of gan) {
+      const t = T.so(x.moChieu) ?? T.so(x.moSang), k = x.dongId || ''; // có số buổi chiều thì đó là số mới nhất
+      if (t !== null) doMo[k] = t;
+      if (x.am) doAm[k] = x.am;
+    }
+    const ke = ds => { const c = ds.join(', '); return c[0].toUpperCase() + c.slice(1); };
+    const moNao = dk => Object.entries(doMo).filter(([, t]) => dk(t)).map(([k, t]) => `${(k && tenDong(k) || 'mô').toLowerCase()} đo được ${T.viet(t)} °C`);
+    const amNao = am => Object.keys(doAm).filter(k => doAm[k] === am).map(k => (k && tenDong(k) || 'cả nền').toLowerCase());
+
+    /* Mưa hôm nay và ngày mai theo dự báo */
+    const i = troi && troi.ngay ? troi.ngay.indexOf(homNay) : -1, mai = i < 0 ? -1 : Math.min(i + 1, troi.ngay.length - 1);
+    const mua = i < 0 ? 0 : Math.max(troi.mua[i] ?? 0, troi.mua[mai] ?? 0), sapMua = i >= 0 && mua >= ng.muaLon;
 
     if (n === null || n < 0) {
       if (vu.uBatDau && !vu.uXong) {
@@ -127,31 +140,27 @@ const PhanTich = (() => {
         if (u >= 6) them('biet', 'Rơm ủ đủ lâu sẽ bớt chất kìm tơ nấm', 'Rơm ủ 6–8 ngày gần như hết chất kìm tơ (nghiên cứu 2025). Xong khi rơm mềm, thơm, hết mùi khai và chua.');
       }
     } else {
-      if (cuoi) {
-        const mo = Math.max(T.so(cuoi.moSang) ?? -99, T.so(cuoi.moChieu) ?? -99), thap = Math.min(T.so(cuoi.moSang) ?? 999, T.so(cuoi.moChieu) ?? 999);
-        if (mo > ng.moCao) them('gap', 'Mở bớt áo rơm cho mô thoát nhiệt', `Mô đo được ${T.viet(mo)} °C, vượt ${ng.moCao} °C.`);
-        if (thap < ng.moThap && n <= 11) them('gap', 'Phủ thêm rơm, chắn gió cho mô ấm lại', `Mô đo được ${T.viet(thap)} °C, dưới ${ng.moThap} °C.`);
-        if (cuoi.am === 'ướt') them('nhac', 'Ngưng tưới, tháo bớt áo cho ráo', 'Lần bóp rơm gần nhất ra nước thành dòng.');
-        if (cuoi.am === 'khô' && n >= 4) them('nhac', 'Tưới nhẹ lúc sáng sớm hoặc chiều mát', 'Lần bóp rơm gần nhất thấy khô.');
-        if (cuoi.am === 'khô' && n < 4) them('nhac', 'Phun ẩm quanh dòng, đừng tưới thẳng lên meo', 'Rơm khô nhưng meo mới xuống dưới 4 ngày.');
+      const nong = moNao(t => t > ng.moCao), nguoi = moNao(t => t < ng.moThap), uot = amNao('ướt'), kho = amNao('khô');
+      if (nong.length) them('gap', 'Mở bớt áo rơm cho mô thoát nhiệt', `${ke(nong)}. Mức cần mở áo là trên ${T.viet(ng.moCao)} °C.`);
+      if (nguoi.length && n <= 11) them('gap', 'Phủ thêm rơm, chắn gió cho mô ấm lại', `${ke(nguoi)}. Mức cần phủ thêm là dưới ${T.viet(ng.moThap)} °C.`);
+      if (uot.length) them('nhac', 'Ngưng tưới, tháo bớt áo cho ráo', `${ke(uot)}: lần bóp rơm gần nhất ra nước thành dòng.`);
+      if (kho.length && !sapMua) { // sắp mưa lớn thì đã có lời nhắc hoãn tưới
+        if (n >= 4) them('nhac', 'Tưới nhẹ lúc sáng sớm hoặc chiều mát', `${ke(kho)}: lần bóp rơm gần nhất thấy khô.`);
+        else them('nhac', 'Phun ẩm quanh dòng, đừng tưới thẳng lên meo', `${ke(kho)}: rơm khô nhưng meo mới xuống dưới 4 ngày.`);
       }
-      if (n >= 1 && n <= 3 && !(cuoi && cuoi.am === 'khô')) them('biet', 'Ba ngày đầu thường chưa tưới', 'Giữ kín để meo bắt vào rơm.');
+      if (n >= 1 && n <= 3 && !kho.length) them('biet', 'Ba ngày đầu thường chưa tưới', 'Giữ kín để meo bắt vào rơm.');
       if (n >= 8 && n <= 11) them('nhac', 'Vạch áo rơm xem có nụ chưa', `Ngày ${n} sau xuống meo, nụ thường ra vào ngày 8–12.`);
       if (n >= 12 && n <= 26) them('nhac', 'Hái sáng và chiều, lúc nấm còn hình trứng', 'Cân rồi ghi vào mục Hái nấm.');
       if (n >= 27 && n <= 40) them('nhac', 'Dọn bã rơm và gốc nấm, xử lý nền', 'Bã để lâu là chỗ ở của mốc và côn trùng. Dọn xong thì bấm Kết thúc vụ.');
       if (!nhatky.some(x => !x.xoa && x.vuId === vu.id && x.ngay === homNay) && n <= 33) them('nhac', 'Hôm nay chưa ghi số liệu', 'Bấm nút Ghi hôm nay, khoảng một phút.');
     }
 
-    if (troi && troi.ngay) {
-      const i = troi.ngay.indexOf(homNay);
-      if (i >= 0) {
-        const mai = Math.min(i + 1, troi.ngay.length - 1);
-        const mua = Math.max(troi.mua[i] ?? 0, troi.mua[mai] ?? 0), ngayMua = (troi.mua[mai] ?? 0) > (troi.mua[i] ?? 0) ? 'ngày mai' : 'hôm nay';
-        if (mua >= ng.muaLon) them('gap', `Che dòng nấm, khơi rãnh, hoãn tưới`, `Dự báo ${ngayMua} mưa khoảng ${T.viet(mua, 0)} mm.`);
-        if (n !== null && n >= 0 && n <= 11 && (troi.min[mai] ?? 99) < ng.demLanh) them('nhac', 'Tối nay đậy rơm dày hơn, chắn gió', `Dự báo đêm xuống ${T.viet(troi.min[mai])} °C.`);
-        if (n !== null && n >= 0 && (troi.max[i] ?? 0) >= ng.truaNong) them('nhac', 'Trưa nay đo lại nhiệt độ mô', `Trời nóng tới ${T.viet(troi.max[i], 0)} °C.`);
-        if ((troi.gio?.[i] ?? 0) >= ng.gioManh) them('nhac', 'Chằn lại áo rơm và lưới', `Gió giật tới ${T.viet(troi.gio[i], 0)} km/h.`);
-      }
+    if (i >= 0) {
+      const ngayMua = (troi.mua[mai] ?? 0) > (troi.mua[i] ?? 0) ? 'ngày mai' : 'hôm nay';
+      if (sapMua) them('gap', `Che dòng nấm, khơi rãnh, hoãn tưới`, `Dự báo ${ngayMua} mưa khoảng ${T.viet(mua, 0)} mm.`);
+      if (n !== null && n >= 0 && n <= 11 && (troi.min[mai] ?? 99) < ng.demLanh) them('nhac', 'Tối nay đậy rơm dày hơn, chắn gió', `Dự báo đêm xuống ${T.viet(troi.min[mai])} °C.`);
+      if (n !== null && n >= 0 && (troi.max[i] ?? 0) >= ng.truaNong) them('nhac', 'Trưa nay đo lại nhiệt độ mô', `Trời nóng tới ${T.viet(troi.max[i], 0)} °C.`);
+      if ((troi.gio?.[i] ?? 0) >= ng.gioManh) them('nhac', 'Chằn lại áo rơm và lưới', `Gió giật tới ${T.viet(troi.gio[i], 0)} km/h.`);
     }
     if (thang === 12 || thang <= 5) them('biet', 'Mùa khô: thử độ mặn nước kênh trước khi tưới', 'Nhiều vùng ở miền Tây có nguy cơ nước mặn từ tháng 12 đến tháng 5.');
     if (thang === 10 || (thang === 9 && Number(homNay.slice(8)) > 20)) them('biet', 'Mùa triều cường: coi chừng ngập nền', 'Tháng 10/2024 có nơi ở miền Tây được cảnh báo ngập 4–7 ngày.');
