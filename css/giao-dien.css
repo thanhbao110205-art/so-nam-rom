@@ -185,7 +185,7 @@ table{border-collapse:collapse;width:100%;font-size:16px}
 th,td{text-align:right;padding:8px 6px;border-bottom:1.500px solid var(--vien)}
 th:first-child,td:first-child{text-align:left}
 .cuon{overflow-x:auto}
-.chon{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px}
+.chon{scrollbar-width:none;display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px}
 .chon button .hm{width:26px;height:26px}
 .chon button{white-space:nowrap;display:flex;align-items:center;gap:8px;flex:none;min-height:46px;padding:6px 16px;border:2px solid var(--vien);border-radius:12px;background:#fff}
 .chon button[aria-pressed=true]{background:var(--dat);border-color:var(--dat);color:#fff}

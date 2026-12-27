@@ -158,7 +158,7 @@ const App = (() => {
     const p = []; const sg = T.so(x.moSang), ch = T.so(x.moChieu);
     if (sg !== null) p.push('mô sáng ' + T.viet(sg) + '°'); if (ch !== null) p.push('chiều ' + T.viet(ch) + '°');
     if (x.am) p.push('rơm ' + x.am); if (T.so(x.tuoi) !== null) p.push(T.so(x.tuoi) ? 'tưới ' + T.viet(T.so(x.tuoi)) + ' thùng' : 'không tưới'); if (x.mua && x.mua !== 'không') p.push('mưa ' + x.mua); if (x.laThuong) p.push('thấy ' + x.laThuong.toLowerCase());
-    const c = p.join(', ') || x.ghiChu || 'Đã ghi'; return c[0].toUpperCase() + c.slice(1);
+    const c = p.join(', ') || x.ghiChu || (x.cauNoi ? 'Đã nói: ' + x.cauNoi : 'Đã ghi'); return c[0].toUpperCase() + c.slice(1);
   }
   /* Trời lúc này, nằm ngay đầu trang */
   const gioVN = l => new Date(l).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
@@ -169,7 +169,7 @@ const App = (() => {
     return m ? `${m.dong ? 'Mưa dông' : 'Có thể mưa'} ${m.chu}` : '12 giờ tới ít khả năng mưa';
   }
   function veTroiNay() {
-    const k = ThoiTiet.bayGio(troi()); if (!k) return `<button class="troinay" data-lam="layTroi">${hm('nangmay')}<span><b class="nhoh">Xem thời tiết</b><small>Cần có mạng</small></span></button>`;
+    const k = ThoiTiet.bayGio(troi()); if (!k) return `<button class="troinay" data-lam="layTroi">${hm('nangmay')}<span><b class="nhoh">Xem thời tiết</b><small>${loiTroi ? 'Bấm để thử lại' : 'Cần có mạng'}</small></span></button>`;
     return `<button class="troinay" data-lam="xemTroi" aria-label="Ngoài trời ${T.viet(k.t, 0)} độ, ẩm ${T.viet(k.am, 0)} phần trăm. Bấm để xem thêm">${hm(ThoiTiet.moTa(k.ma, new Date().getHours()).mau)}<span><b>${T.viet(k.t, 0)}°</b><small>Ẩm ${T.viet(k.am, 0)} %</small></span></button>`;
   }
   function veTroi() {
@@ -319,14 +319,14 @@ const App = (() => {
           const la = ds.filter(x => /^mo/.test(x.k) && (T.so(x.v) < 10 || T.so(x.v) > 80));
           if (la.length && !await hoi(la.map(x => `${x.dong ? 'Dòng ' + x.dong : 'Mô'}: ${T.viet(T.so(x.v))} °C`).join(', ') + ' nghe lạ. Vẫn lưu?', 'Vẫn lưu')) return;
           const nhom = {}; for (const x of ds) (nhom[x.dong] ||= []).push(x); if (!ds.length) nhom[''] = [];
-          const hoan = []; let dau = true;
+          const hoan = [], nhat = Object.keys(nhom).find(dg => !nhom[dg].length || nhom[dg].some(x => x.k !== 'hai')); let ghiCau = nhat === undefined && cau ? 'Đã nói: ' + cau : ''; // câu nói đi theo dòng có số đo; chỉ có hái thì nằm ở ghi chú của lần hái
           for (const [dg, xs] of Object.entries(nhom)) {
             const dongId = dg ? idDong[dg] : '', nk = {}; for (const x of xs) if (x.k !== 'hai') nk[x.k] = SO[x.k] ? String(T.so(x.v)) : x.v;
             const gia = cua('hai', v.id).at(-1)?.gia || '';
-            if (Object.keys(nk).length || dau) {
-              const cu = banCu(v.id, ngay, dongId), m = await Kho.ghi('nhatky', { ...(cu || { vuId: v.id, dongId, ngay }), ...nk, ...(dau && cau ? { cauNoi: [cu?.cauNoi, cau].filter(Boolean).join('. ') } : {}) }, cd.nguoi); hoan.push(['nhatky', m.id, cu]); dau = false;
+            if (Object.keys(nk).length || dg === nhat) {
+              const cu = banCu(v.id, ngay, dongId), m = await Kho.ghi('nhatky', { ...(cu || { vuId: v.id, dongId, ngay }), ...nk, ...(dg === nhat && cau ? { cauNoi: [cu?.cauNoi, cau].filter(Boolean).join('. ') } : {}) }, cd.nguoi); hoan.push(['nhatky', m.id, cu]);
             }
-            for (const x of xs) if (x.k === 'hai' && T.so(x.v)) { const m = await Kho.ghi('hai', { vuId: v.id, dongId, ngay, kg: String(T.so(x.v)), loai: '', gia }, cd.nguoi); hoan.push(['hai', m.id, null]); }
+            for (const x of xs) if (x.k === 'hai' && T.so(x.v)) { const m = await Kho.ghi('hai', { vuId: v.id, dongId, ngay, kg: String(T.so(x.v)), loai: '', gia, ...(ghiCau ? { ghiChu: ghiCau } : {}) }, cd.nguoi); ghiCau = ''; hoan.push(['hai', m.id, null]); }
           }
           dongTo(); await napLai(); ve(); dongBo(true);
           xongRo(ds.length ? `Đã lưu ${ds.length} món` : 'Đã lưu lời nói', ds.map(x => [HMON(x), docMon(x)]), async () => { for (const [b, id, cu] of hoan) if (cu) await Kho.ghi(b, cu, cu.nguoi); else await Kho.xoa(b, id, cd.nguoi); await napLai(); ve(); bao('Đã bỏ lần ghi vừa rồi'); dongBo(true); });

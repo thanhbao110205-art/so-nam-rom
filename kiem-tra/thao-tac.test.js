@@ -191,3 +191,11 @@ test('Ô nhỏ dưới nút cho biết hôm nay đã ghi tới đâu', async () 
 test('Máy mới thì hỏi ai đang dùng, chọn xong không hỏi nữa', async () => {
   await p.check('input[name=cd-nguoi][value="Mẹ"]', { force: true }); assert.equal(await p.locator('input[name=cd-nguoi]').count(), 0); await taiLai(); assert.equal(await p.locator('input[name=cd-nguoi]').count(), 0);
 });
+test('Nói chỉ có hái thì không sinh ra dòng nhật ký trống, câu nói nằm ở lần hái', async () => {
+  await batDauNoi(); await noi('dòng 2 hái 8 ký, dòng 3 thấy mốc đen'); await luu(); await p.click('#hoi [data-v=""]');
+  let n = await con('nhatky'); assert.equal(n.length, 1); assert.equal(n[0].dong, '3'); assert.match(n[0].cauNoi, /dòng 2 hái/); assert.doesNotMatch(await p.textContent('#man'), /Đã ghi/);
+});
+test('Nói một lần hái duy nhất thì chỉ có lần hái, có giữ câu nói', async () => {
+  await batDauNoi(); await noi('dòng 2 hái 8 ký'); await luu(); assert.equal((await con('nhatky')).length, 0);
+  const h = await con('hai'); assert.equal(h.length, 1); assert.match(h[0].ghiChu, /Đã nói: dòng 2 hái 8 ký/);
+});
