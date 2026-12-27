@@ -8,7 +8,7 @@ const ThoiTiet = {
       '&hourly=temperature_2m,relative_humidity_2m,precipitation,precipitation_probability,weather_code' +
       '&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_gusts_10m_max' +
       '&timezone=Asia%2FHo_Chi_Minh&forecast_days=7&past_days=1';
-    const r = await fetch(u);
+    const r = await fetch(u, globalThis.AbortSignal?.timeout ? { signal: AbortSignal.timeout(20000) } : {}); // mạng yếu quá 20 giây thì thôi, lần sau lấy lại
     if (!r.ok) throw new Error(r.status === 429 ? 'Nơi cho số thời tiết đang quá tải' : 'Nơi cho số thời tiết báo lỗi ' + r.status);
     return this.gon(await r.json());
   },

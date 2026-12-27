@@ -147,7 +147,7 @@ const App = (() => {
   }
   function veTroi() {
     const t = troi(), dau = '<section class="khoi" id="muctroi"><div class="rong"><h2>Thời tiết lúc này</h2>', nutTai = `<button class="nut gon" data-lam="layTroi" ${dangTroi ? 'disabled' : ''}>${ic('tailai')}${dangTroi ? 'Đang lấy' : 'Cập nhật'}</button>`;
-    if (!t) return dau + `<p class="trong" style="margin-bottom:12px">Chưa lấy được thời tiết. Phần này cần có mạng.</p>${nutTai}</div></section>`;
+    if (!t) return dau + `<p class="trong" style="margin-bottom:12px">Chưa lấy được thời tiết. ${loiTroi ? s(loiTroi) + '.' : 'Phần này cần có mạng.'}</p>${nutTai}</div></section>`;
     const k = ThoiTiet.bayGio(t), gio = ThoiTiet.gioToi(t), h = new Date().getHours(), mt = k && ThoiTiet.moTa(k.ma, h);
     const lucNay = k ? `<div class="troilon">${ic(mt.hinh)}<b>${T.viet(k.t, 0)}°</b><p><strong>${mt.chu}</strong><br>${[`Ẩm ${T.viet(k.am, 0)} %`, k.gio !== null && k.gio !== undefined && `gió ${T.viet(k.gio, 0)} km/h`, k.mua > 0 && `mưa ${T.viet(k.mua)} mm`].filter(Boolean).join(', ')}</p></div><p class="caumua">${s(cauMua())}</p>` : '';
     const bangGio = gio.length ? `<div class="troi gio" tabindex="0" role="group" aria-label="12 giờ tới">${gio.map((x, i) => `<div class="${x.xs >= 50 && x.mm >= .2 || x.mm >= 1 ? 'uot' : ''}"><span>${i ? x.tu + ' giờ' : 'Bây giờ'}</span>${ic(ThoiTiet.moTa(x.ma, x.tu).hinh)}<b>${T.viet(x.nhiet, 0)}°</b><span>${x.xs} % mưa</span></div>`).join('')}</div>` : '';
@@ -155,7 +155,7 @@ const App = (() => {
     const o = t.ngay.slice(i0, i0 + 7).map((ng, k) => { const i = i0 + k, [y, m, a] = ng.split('-').map(Number), mm = t.mua[i] ?? 0; return `<div class="${ng === T.homNay() ? 'nay' : ''}"><span>${ng === T.homNay() ? 'Hôm nay' : thu[new Date(y, m - 1, a).getDay()] + ' ' + a + '/' + m}</span><b>${T.viet(t.max[i], 0)}°</b><span>đêm ${T.viet(t.min[i], 0)}°</span><span class="${mm >= 5 ? 'nhieu' : ''}">${mm >= 0.5 ? 'mưa ' + T.viet(mm, 0) + ' mm' : 'không mưa'}</span></div>`; }).join('');
     const phut = Math.round((Date.now() - t.luc) / 6e4), khi = phut < 2 ? 'Vừa cập nhật' : phut < 60 ? `Cập nhật ${phut} phút trước` : `Số lấy lúc ${gioVN(t.luc)}${phut > 1080 ? ' ngày ' + T.ngayVN(T.homNay(new Date(t.luc))) : ''}, chưa có số mới`;
     return dau + `${lucNay}${bangGio}
-      <div class="dong troichan"><span class="nho">${s(cd.noi)}. ${t.mau ? 'Số mẫu để xem thử.' : khi + '.'}</span>${nutTai}</div>
+      <div class="dong troichan"><span class="nho">${s(cd.noi)}. ${t.mau ? 'Số mẫu để xem thử.' : khi + '.'}${loiTroi && phut >= 15 ? ' ' + s(loiTroi) + ', trang sẽ tự thử lại.' : ''}</span>${nutTai}</div>
       ${cd.noi === NOI0 && !t.mau ? `<button class="nut" data-lam="vitri">Lấy đúng thời tiết ở nền nấm</button>` : ''}
       <h3 class="cach">Bảy ngày tới</h3><div class="troi" tabindex="0" role="group" aria-label="Dự báo 7 ngày">${o}</div>
       <p class="nho">Nguồn: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>. Số do máy tính ước lượng cho cả vùng, không phải máy đo tại nền. Mưa rào nhỏ dễ bị sót, nên nhìn trời thêm.</p></div></section>`;
@@ -432,7 +432,7 @@ const App = (() => {
     async xoahet() { if (!await hoi('Xóa hết số liệu trong máy này? Không lấy lại được nếu chưa sao lưu.', 'Xóa hết', true)) return; await Kho.xoaSach(); vuXem = null; cd.moc = 0; luuCD(); await napLai(); ve(); bao('Đã xóa'); },
     noi_bat: () => batNoi(),
     xemTroi() { $('#muctroi')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); },
-    async layTroi() { if (navigator.onLine === false) return bao('Đang mất mạng. Có mạng lại sẽ tự cập nhật.'); bao(await layTroi(true) ? 'Đã cập nhật thời tiết' : `Chưa lấy được thời tiết. ${loiTroi}. Thử lại sau ít phút.`); },
+    async layTroi() { if (navigator.onLine === false) return bao('Đang mất mạng. Có mạng lại sẽ tự cập nhật.'); if (dangTroi) return bao('Đang lấy thời tiết, chờ một chút'); bao(await layTroi(true) ? 'Đã cập nhật thời tiết' : `Chưa lấy được thời tiết. ${loiTroi}. Thử lại sau ít phút.`); },
   };
   let cuoiDong = '';
   const LOAIANH = ['Dòng nấm', 'Nụ, tai nấm', 'Mốc, bệnh', 'Rơm, đống ủ', 'Nhãn meo, vi sinh', 'Khác'];
@@ -591,7 +591,7 @@ const App = (() => {
     const t = troi(); if (dangTroi || (!ep && t && !t.mau && t.gio24 && Date.now() - t.luc < 9e5 && t.ngay.includes(T.homNay()))) return;
     dangTroi = true; if (ep && !dangNhap()) giuCuon(ve);
     let loi = ''; loiTroi = '';
-    try { const m = await ThoiTiet.lay(cd); await Kho.ghi('troi', { ...m, id: 'nay' }); await napLai(); } catch (e) { loi = loiTroi = e instanceof TypeError ? 'Không tới được nơi cho số thời tiết' : e.message || 'Lỗi lạ'; }
+    try { const m = await ThoiTiet.lay(cd); await Kho.ghi('troi', { ...m, id: 'nay' }); await napLai(); } catch (e) { loi = loiTroi = e.name === 'TimeoutError' ? 'Mạng chậm quá 20 giây' : e.name === 'TypeError' ? 'Không tới được nơi cho số thời tiết' : e.message || 'Lỗi lạ'; }
     dangTroi = false; if (!dangNhap()) giuCuon(ve); else canVe = true; return !loi;
   }
   async function linkCaiDat() {
