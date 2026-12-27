@@ -178,7 +178,7 @@ const troiGia = (them = 0) => p.evaluate(async them => {
   await Kho.ghi('troi', { id: 'nay', ngay, max: ngay.map(() => 32), min: ngay.map(() => 24), mua: ngay.map(() => 0), xs: [], gio: ngay.map(() => 15), nay: { t: 31.4, am: 71, mua: 0, gio: 9, ma: 2 }, gio24: g, luc: Date.now() - them });
 }, them);
 test('Trời: thấy ngay số lúc này và giờ sắp mưa ở đầu trang, có nhắc che', async () => {
-  await troiGia(); await taiLai(); assert.match(await p.textContent('.troinay'), /Ngoài trời 31°, ẩm 71 %.*Mưa dông khoảng/); assert.match(await p.textContent('.viec'), /Sắp mưa, che dòng nấm/); assert.equal(await p.locator('.troi.gio > div').count(), 12);
+  await troiGia(); await taiLai(); assert.match(await p.textContent('.troinay'), /Ngoài trời 31°, ẩm 71 %.*Mưa dông từ \d+ giờ/); assert.match(await p.textContent('.viec'), /Sắp mưa, che dòng nấm/); assert.equal(await p.locator('.troi.gio > div').count(), 12);
 });
 test('Trời: mất mạng lâu thì nói rõ là số cũ', async () => { await troiGia(2 * 36e5); await taiLai(); assert.match(await p.textContent('#muctroi'), /chưa có số mới/); assert.match(await p.textContent('.troinay'), /Ngoài trời 29°/); });
 test('Trời: chưa có số thì có nút lấy, không báo lỗi', async () => { assert.match(await p.textContent('.troinay'), /Xem thời tiết lúc này/); await p.click('.troinay'); await p.waitForFunction(() => /Chưa lấy được/.test(document.querySelector('#bao').textContent)); });

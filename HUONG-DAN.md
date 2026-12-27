@@ -41,6 +41,15 @@ Kho công khai chỉ chứa phần mềm. Số liệu, ảnh, mã nhà và vị 
 
 Trên iPhone, ứng dụng ở màn hình chính có bộ nhớ riêng với Safari. Vì vậy sau khi thêm vào màn hình chính, mở nó rồi nối lại bằng tay ở **Cài đặt**.
 
+## Chỉ cho cha mẹ dùng hằng ngày
+
+1. Bấm **Nói để ghi** rồi kể như thường ngày: "Mô sáng 33, tưới 2 thùng, dòng 3 mô 41, dòng 5 hái 7 ký". Ngừng nghĩ vài giây vẫn được.
+2. Nói xong thì bấm **Nói xong**, xem các món máy hiểu, sửa bằng nút cộng trừ, món nào sai hẳn thì bấm **Bỏ**.
+3. Bấm **Đúng rồi, lưu**. Lỡ lưu sai thì bấm **Hoàn tác** ngay ở dòng báo phía dưới.
+4. Thấy gì lạ thì bấm **Chụp ảnh**. Chụp xong là ảnh đã vào sổ, phần mô tả bỏ trống cũng được.
+
+Lần đầu điện thoại sẽ hỏi quyền dùng micro, chọn **Cho phép**.
+
 ## Xem và phân tích số liệu
 
 - Mỗi loại số liệu là một trang trong Google Sheet: `vu`, `rom`, `dong`, `nhatky`, `hai`, `chi`, `anh`. Lọc, vẽ biểu đồ, tải Excel như bình thường.
@@ -59,6 +68,6 @@ Trên iPhone, ứng dụng ở màn hình chính có bộ nhớ riêng với Saf
 ## Giới hạn cần biết
 
 - Nghe giọng nói cần có mạng. Máy không hỗ trợ thì dùng micro trên bàn phím.
-- Dự báo thời tiết của Open-Meteo miễn phí cho mục đích phi thương mại, và hay sót mưa rào nhỏ.
+- Dự báo thời tiết của Open-Meteo miễn phí cho mục đích phi thương mại, và hay sót mưa rào nhỏ. Số "lúc này" cập nhật 15 phút một lần khi đang mở trang, do mô hình tính cho cả vùng chứ không đo tại nền nấm.
 - Trình duyệt có thể tự xóa số liệu của trang lâu ngày không mở, nên hãy nối Google Sheet hoặc gửi tệp sao lưu mỗi tuần.
 - Phần mềm chỉ nhắc và so sánh. Người trồng quyết định.

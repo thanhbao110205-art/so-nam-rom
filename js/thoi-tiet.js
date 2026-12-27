@@ -43,13 +43,15 @@ const ThoiTiet = {
     for (let k = i + 1; k <= i + so && k < g.t.length; k++) { const den = Number(g.t[k].slice(11, 13)); ra.push({ tu: (den + 23) % 24, den, nhiet: g.nhiet[k], mm: g.mua[k] ?? 0, xs: g.xs[k] ?? 0, ma: g.ma[k] }); }
     return ra;
   },
+  /* 1 thành "1 giờ khuya", 14 thành "2 giờ chiều" */
+  gioNoi: h => h === 0 ? '12 giờ khuya' : h < 4 ? h + ' giờ khuya' : h < 11 ? h + ' giờ sáng' : h < 13 ? h + ' giờ trưa' : h < 18 ? h - 12 + ' giờ chiều' : h - 12 + ' giờ tối',
   /* Đợt mưa gần nhất trong mười hai giờ tới, hoặc null. cach là số giờ nữa thì bắt đầu */
   sapMua(t, luc = new Date()) {
     const g = this.gioToi(t, luc), co = x => (x.xs >= 50 && x.mm >= 0.2) || x.mm >= 1, a = g.findIndex(co);
     if (a < 0) return null;
     let b = a; while (g[b + 1] && co(g[b + 1])) b++;
     const dot = g.slice(a, b + 1);
-    return { tu: g[a].tu, den: g[b].den, cach: a, xs: Math.max(...dot.map(x => x.xs)), mm: Math.round(dot.reduce((s, x) => s + x.mm, 0) * 10) / 10, dong: dot.some(x => x.ma >= 95) };
+    return { chu: `từ ${this.gioNoi(g[a].tu)} đến ${this.gioNoi(g[b].den)}`, tu: g[a].tu, den: g[b].den, cach: a, xs: Math.max(...dot.map(x => x.xs)), mm: Math.round(dot.reduce((s, x) => s + x.mm, 0) * 10) / 10, dong: dot.some(x => x.ma >= 95) };
   },
   /* Mã thời tiết quốc tế đổi ra lời và hình */
   moTa(ma, gio = 12) {

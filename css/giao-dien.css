@@ -62,7 +62,7 @@ button{cursor:pointer;touch-action:manipulation}
 .troilon{display:flex;align-items:center;gap:14px}
 .troilon .ic{width:52px;height:52px}
 .troilon>b{font-size:50px;line-height:1;font-weight:700}
-.troilon p{line-height:1.35}
+.troilon p{line-height:1.35;flex:1 1 0}
 .caumua{margin:12px 0;padding:12px 14px;border-radius:12px;background:var(--romnhat);font-weight:600}
 .troi.gio{grid-auto-columns:minmax(88px,1fr)}
 .troi .ic{display:block;margin:4px auto}
@@ -71,6 +71,7 @@ button{cursor:pointer;touch-action:manipulation}
 .troichan .nut{flex:none}
 .cach{margin:22px 0 10px}
 .cach+.haicot{margin-top:0}
+.cach+.haicot .nut{padding:10px 8px}
 /* Bảng liệt kê */
 .ds{list-style:none;margin:0;padding:0}
 .ds li+li{border-top:1.500px solid var(--vien)}
@@ -159,7 +160,10 @@ textarea.o{min-height:92px;font-size:18px;resize:vertical}
 .noi{background:var(--romnhat);border-radius:16px;padding:14px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 .noi .nut.dang{background:var(--do);border-color:var(--do)}
 .xemanh{width:100%;max-height:60vh;object-fit:contain;background:#efe9e1;border-radius:12px;display:block}
-.noi textarea.o{font-size:21px;line-height:1.45}
+.o2 .oc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.o4 .oc label{flex:0 0 calc(25% - 6px)}
+.o4 .oc label:first-child{flex-basis:100%}
+.noi textarea.o{min-height:110px;font-size:21px;line-height:1.45}
 .noi .nut.to{min-height:92px}
 .nghe{font-weight:600;font-size:18px}
 .nghe:empty{display:none}

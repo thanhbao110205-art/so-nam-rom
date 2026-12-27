@@ -152,10 +152,10 @@ const PhanTich = (() => {
       if (n >= 8 && n <= 11) them('nhac', 'Vạch áo rơm xem có nụ chưa', `Ngày ${n} sau xuống meo, nụ thường ra vào ngày 8–12.`);
       if (n >= 12 && n <= 26) them('nhac', 'Hái sáng và chiều, lúc nấm còn hình trứng', 'Cân rồi ghi vào mục Hái nấm.');
       if (n >= 27 && n <= 40) them('nhac', 'Dọn bã rơm và gốc nấm, xử lý nền', 'Bã để lâu là chỗ ở của mốc và côn trùng. Dọn xong thì bấm Kết thúc vụ.');
-      if (!nhatky.some(x => !x.xoa && x.vuId === vu.id && x.ngay === homNay) && n <= 33) them('nhac', 'Hôm nay chưa ghi số liệu', 'Bấm nút Ghi hôm nay, khoảng một phút.');
+      if (!nhatky.some(x => !x.xoa && x.vuId === vu.id && x.ngay === homNay) && n <= 33) them('nhac', 'Hôm nay chưa ghi số liệu', 'Bấm nút Nói để ghi, khoảng một phút.');
     }
 
-    if (ganMua) them('gap', 'Sắp mưa, che dòng nấm và hoãn tưới', `Dự báo ${dotMua.dong ? 'mưa dông' : 'mưa'} khoảng ${dotMua.tu} đến ${dotMua.den} giờ, khả năng ${dotMua.xs} %.`);
+    if (ganMua) them('gap', 'Sắp mưa, che dòng nấm và hoãn tưới', `Dự báo ${dotMua.dong ? 'mưa dông' : 'mưa'} ${dotMua.chu}, khả năng ${dotMua.xs} %.`);
     if (i >= 0) {
       const ngayMua = (troi.mua[mai] ?? 0) > (troi.mua[i] ?? 0) ? 'ngày mai' : 'hôm nay';
       if (sapMua && !ganMua) them('gap', `Che dòng nấm, khơi rãnh, hoãn tưới`, `Dự báo ${ngayMua} mưa khoảng ${T.viet(mua, 0)} mm.`);

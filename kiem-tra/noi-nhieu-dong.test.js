@@ -35,6 +35,7 @@ nghe('dòng ba năm ký, dòng bốn bảy ký', [{ dong: '3', hai: 5 }, { dong:
 nghe('hái dòng ba năm ký dòng bốn bảy ký', [{ dong: '3', hai: 5 }, { dong: '4', hai: 7 }]);
 nghe('mô ba lăm rưỡi', [{ dong: '', moSang: 35.5 }]);
 nghe('mô hai chín dòng hai mốt ba ba', [{ dong: '', moSang: 29 }, { dong: '21', moSang: 33 }]);
+test('Buổi nói ở đầu câu dùng cho cả các dòng sau, dù ghi lúc tối', () => assert.deepEqual(LoiNoi.docNhieu('sáng nay mô 33 độ, dòng 3 mô 41', 21).muc, [{ dong: '', moSang: 33 }, { dong: '3', moSang: 41 }]));
 // Máy nghe sót từ khóa thì đoán theo đơn vị
 nghe('tới 2 thùng', [{ dong: '', tuoi: 2 }]);
 nghe('được 5 kí', [{ dong: '', hai: 5 }]);
@@ -74,8 +75,8 @@ test('Số cũ quá một giờ thì lấy theo dự báo của giờ hiện t�
 });
 test('Mười hai giờ tới bắt đầu từ giờ kế tiếp', () => { const g = ThoiTiet.gioToi(troi(), luc('2027-01-04T14:10:00')); assert.equal(g.length, 12); assert.equal(g[0].tu, 14); assert.equal(g[11].den, 2); });
 test('Sắp mưa trong 3 giờ tới thì nhắc che dòng, không nhắc hai lần', () => {
-  const vu = { id: 'v', ngayMeo: '2026-12-28' }, m = { tu: 15, den: 16, xs: 80, mm: 4, cach: 1 };
-  const ds = PhanTich.canhBao({ vu, homNay: '2027-01-04', sapMua: m }); assert.equal(ds.filter(x => /[Cc]he/.test(x.chu)).length, 1); assert.equal(ds[0].muc, 'gap'); assert.match(ds[0].vi, /15 đến 16 giờ/);
+  const vu = { id: 'v', ngayMeo: '2026-12-28' }, m = { chu: 'từ 3 giờ chiều đến 4 giờ chiều', tu: 15, den: 16, xs: 80, mm: 4, cach: 1 };
+  const ds = PhanTich.canhBao({ vu, homNay: '2027-01-04', sapMua: m }); assert.equal(ds.filter(x => /[Cc]he/.test(x.chu)).length, 1); assert.equal(ds[0].muc, 'gap'); assert.match(ds[0].vi, /từ 3 giờ chiều đến 4 giờ chiều/);
   const troiNgay = { ngay: ['2027-01-04', '2027-01-05'], mua: [30, 0], min: [24, 24], max: [31, 31], gio: [10, 10] };
   assert.equal(PhanTich.canhBao({ vu, homNay: '2027-01-04', sapMua: m, troi: troiNgay }).filter(x => /[Cc]he/.test(x.chu)).length, 1);
   assert.equal(PhanTich.canhBao({ vu, homNay: '2027-01-04', sapMua: { ...m, cach: 7 } }).some(x => /Sắp mưa/.test(x.chu)), false);

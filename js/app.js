@@ -122,10 +122,10 @@ const App = (() => {
       .sort((a, b) => b[1].ngay.localeCompare(a[1].ngay) || (b[1].capNhat - a[1].capNhat)).slice(0, 4);
     return `<div class="dau"><div class="rong"><div class="tren"><button class="vu" data-lam="chonvu">${s(v.ten)}</button>${ttGui()}</div><h1>${to1}</h1><p class="gd">${s(nho)}</p>${veTroiNay()}</div>${H.dongNam(v.ketThuc ? 27 : n)}</div>
       <section class="khoi"><div class="rong"><div class="xep"><button class="nut to" data-lam="noiGhi">${ic('mic')}Nói để ghi</button><button class="nut to sang" data-lam="chupAnh">${ic('anh')}Chụp ảnh</button></div>
-      <h3 class="cach">Hoặc bấm để ghi</h3><div class="haicot"><button class="nut" data-lam="ghiNgay">${ic('but')}Ghi hôm nay</button><button class="nut" data-lam="ghiHai">${ic('ro')}Hái nấm</button>${!v.ketThuc && cua('dong', v.id).length > 1 ? '<button class="nut" data-lam="doNhanh">Đo từng dòng</button>' : ''}<button class="nut" data-lam="anhCoSan">${ic('kho')}Ảnh có sẵn</button></div></div></section>
+      <h3 class="cach">Hoặc bấm để ghi</h3><div class="haicot"><button class="nut" data-lam="ghiNgay">${ic('but')}Ghi số</button><button class="nut" data-lam="ghiHai">${ic('ro')}Hái nấm</button>${!v.ketThuc && cua('dong', v.id).length > 1 ? '<button class="nut" data-lam="doNhanh">Đo từng dòng</button>' : ''}<button class="nut" data-lam="anhCoSan">${ic('kho')}Ảnh có sẵn</button></div></div></section>
       ${viec.length ? `<section class="khoi"><div class="rong"><h2>Việc hôm nay</h2><ul class="viec">${viec.map(x => `<li class="${x.muc}">${ic(TEN[x.muc][0])}<div><span class="muc">${TEN[x.muc][1]}</span><b>${s(x.chu)}</b><p class="nho">${s(x.vi)}</p></div></li>`).join('')}</ul><p class="nho" style="margin-top:10px">Phần mềm chỉ nhắc. Người trồng là người quyết định.</p></div></section>` : ''}
       ${veTroi()}
-      <section class="khoi"><div class="rong"><h2>Vừa ghi</h2>${gan.length ? `<ul class="ds">${gan.map(([l, x, a, b]) => `<li><button data-lam="${l}" data-id="${s(x.id)}"><span>${s(b)}<small>${s(a)}${x.nguoi ? ', ' + s(x.nguoi) + ' ghi' : ''}</small></span></button></li>`).join('')}</ul>` : '<p class="trong">Chưa có gì. Bấm Nói để ghi hoặc Ghi hôm nay để ghi lần đầu.</p>'}</div></section>`;
+      <section class="khoi"><div class="rong"><h2>Vừa ghi</h2>${gan.length ? `<ul class="ds">${gan.map(([l, x, a, b]) => `<li><button data-lam="${l}" data-id="${s(x.id)}"><span>${s(b)}<small>${s(a)}${x.nguoi ? ', ' + s(x.nguoi) + ' ghi' : ''}</small></span></button></li>`).join('')}</ul>` : '<p class="trong">Chưa có gì. Bấm nút lớn Nói để ghi, rồi kể hôm nay làm gì.</p>'}</div></section>`;
   }
   function cauNgay(x) {
     const p = []; const sg = T.so(x.moSang), ch = T.so(x.moChieu);
@@ -138,8 +138,8 @@ const App = (() => {
   function cauMua() {
     const t = troi(), m = ThoiTiet.sapMua(t), k = ThoiTiet.bayGio(t);
     if (!ThoiTiet.gioToi(t).length) return '';
-    if (k && k.mua > 0) return m && m.cach === 0 ? `Đang có mưa, có thể kéo dài tới ${m.den} giờ` : 'Đang có mưa, sắp tạnh';
-    return m ? `${m.dong ? 'Mưa dông' : 'Có thể mưa'} khoảng ${m.tu} đến ${m.den} giờ` : '12 giờ tới ít khả năng mưa';
+    if (k && k.mua > 0) return m && m.cach === 0 ? `Đang có mưa, có thể kéo dài tới ${ThoiTiet.gioNoi(m.den)}` : 'Đang có mưa, sắp tạnh';
+    return m ? `${m.dong ? 'Mưa dông' : 'Có thể mưa'} ${m.chu}` : '12 giờ tới ít khả năng mưa';
   }
   function veTroiNay() {
     const k = ThoiTiet.bayGio(troi()); if (!k) return `<button class="troinay" data-lam="layTroi">${ic('tailai')}<span><b>Xem thời tiết lúc này</b><small>Cần có mạng</small></span></button>`;
@@ -312,6 +312,7 @@ const App = (() => {
         }).join('')}`;
       };
       const hieu = () => {
+        const o = $('#cauNoi'); o.style.height = 'auto'; if (o.scrollHeight) o.style.height = o.scrollHeight + 6 + 'px'; // ô chữ tự cao theo câu nói
         const k = LoiNoi.docNhieu($('#cauNoi').value), moi = {};
         for (const { dong, ...o } of k.muc) for (const [key, gt] of Object.entries(o)) { const id = (dong || 'nen') + '_' + key; moi[id] = String(gt); if (cuoi[id] !== String(gt)) mon.set(id, { id, dong, k: key, v: String(gt) }); }
         for (const id of [...mon.keys()]) if (!(id in moi)) mon.delete(id);
@@ -452,8 +453,8 @@ const App = (() => {
     const dongs = xepDong(v.id);
     moTo('Ảnh đã lưu', `<p class="daluu">${ic('xong')}<span id="daluu"></span></p><div class="anhds" id="xemtruoc"></div>
         <button type="button" class="nut" data-lam="chupAnh">${ic('anh')}Chụp thêm</button>
-        ${oChon('loai', 'Ảnh chụp gì', LOAIANH, '')}
-        ${dongs.length > 24 ? oDong(v.id, '') : dongs.length ? oChon('dongId', 'Ở dòng nào', [['', 'Cả nền'], ...dongs.map(x => [x.id, x.ten])], '') : ''}
+        <div class="o2">${oChon('loai', 'Ảnh chụp gì', LOAIANH, '')}</div>
+        <div class="o4">${dongs.length > 24 ? oDong(v.id, '') : dongs.length ? oChon('dongId', 'Ở dòng nào', [['', 'Cả nền'], ...dongs.map(x => [x.id, x.ten])], '') : ''}</div>
         <div class="noi"><button type="button" class="nut" data-lam="noi_bat" id="nutnoi">${ic('mic')}<span>Bấm để nói mô tả</span></button><p class="nghe" id="nghe" aria-live="polite"></p>${oDai('ghiChu', 'Mô tả', '', 'Thấy gì, từ hôm nào')}</div>`,
       async r => {
         const { loai, ...q } = r; q.ghiChu = [loai, q.ghiChu].filter(Boolean).join('. ');

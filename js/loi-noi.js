@@ -154,11 +154,13 @@ const LoiNoi = (() => {
     const gop = new Map(); let truoc = '';
     const TU = { moSang: 'sáng', moChieu: 'chiều', hai: 'hái', tuoi: 'tưới' };
     for (const { dong, chu } of doan) {
+      const buoi = chu.match(/ (sáng|chiều)(?= )/g)?.at(-1); // "sáng nay mô 33, dòng 3 mô 41": dòng 3 cũng là đo buổi sáng
       let k = doc(chu, gio);
       // "dòng 3 mô 41, dòng 4 40": dòng sau chỉ nói số thì hiểu như dòng trước
       if (!Object.keys(k).length && truoc && /^[^\d]*\d+(?:\.\d+)?[^\d]*$/.test(chu)) k = doc(truoc + ' ' + chu, gio);
       // "dòng 1 33": tên dòng rồi một số trơn cỡ nhiệt độ mô thì hiểu là nhiệt độ
       else if (!Object.keys(k).length && dong[0] && /^[^\d]*(\d+)(?:\.\d+)?[^\d]*$/.test(chu) && +chu.match(/\d+/)[0] >= 25 && +chu.match(/\d+/)[0] <= 50) k = doc((gio < 12 ? 'sáng ' : 'chiều ') + chu, gio);
+      if (buoi) gio = buoi === ' sáng' ? 8 : 16;
       const so = Object.keys(k).filter(x => TU[x]); if (so.length) truoc = TU[so.at(-1)];
       for (const t of dong) { const c = gop.get(t) || {}; gop.set(t, { ...c, ...k, ...(c.hai !== undefined && k.hai !== undefined ? { hai: c.hai + k.hai } : {}) }); }
     }
