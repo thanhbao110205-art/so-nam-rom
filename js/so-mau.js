@@ -1,0 +1,32 @@
+/* SỐ MẪU: hai vụ giả để xem thử phần mềm. Mọi bản ghi đều mang dấu mau: true và xóa được bằng một nút. */
+'use strict';
+const SoMau = {
+  tao(homNay, coTroi) {
+    const T = TienIch, d = { vu: [], rom: [], dong: [], nhatky: [], hai: [], chi: [], anh: [], troi: [] };
+    let h = 77; const ngau = () => (h = (h * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const lech = b => (ngau() - 0.5) * 2 * b;
+    const them = (b, x) => { d[b].push({ mau: true, nguoi: 'Số mẫu', capNhat: 1, choGui: false, ...x, id: 'mau-' + b + '-' + (x.id || d[b].length) }); return d[b].at(-1).id; };
+    const vuMot = (ma, ten, ngayMeo, denNgay, soDong, xong) => {
+      const vuId = them('vu', { id: ma, ten, uBatDau: T.congNgay(ngayMeo, -11), uDao1: T.congNgay(ngayMeo, -8), uDao2: T.congNgay(ngayMeo, -5), uXong: T.congNgay(ngayMeo, -1), ngayMeo, ketThuc: xong ? T.congNgay(ngayMeo, 28) : '', nenDienTich: '500', nenGia: '1500000', nenVoi: '40', nenTruoc: 'Lúa', giaBan: '60000', ghiChu: 'Số giả để xem thử' });
+      const r1 = them('rom', { id: ma + 'r1', vuId, noi: 'Đồng Tháp', loai: 'Cắt máy', tinhTrang: 'Khô', soCuon: '200', kgCuon: '20', gia: '32000', ngay: T.congNgay(ngayMeo, -13) });
+      const r2 = them('rom', { id: ma + 'r2', vuId, noi: 'Long An', loai: 'Cắt máy', tinhTrang: 'Dính mưa', soCuon: '150', kgCuon: '19', gia: '29000', ngay: T.congNgay(ngayMeo, -12) });
+      const dong = [];
+      for (let i = 1; i <= soDong; i++) dong.push({ id: them('dong', { id: ma + 'd' + i, vuId, ten: String(i), soCuon: '28', dai: '20', meo: 'Trại A', soMeo: '30', viTriMeo: 'Giữa dòng', luoi: i % 2 ? 'Có lưới' : 'Không lưới', nhom: '', romId: i <= 7 ? r1 : r2 }), i, he: (i % 2 ? 7.4 : 6.1) * (i <= 7 ? 1.03 : 0.96) + lech(0.55) });
+      for (let n = 0; n <= Math.min(denNgay, 26); n++) {
+        const nen = n < 2 ? 31 + n : n < 7 ? 34 : n < 12 ? 32 : 30.5;
+        them('nhatky', { vuId, dongId: '', ngay: T.congNgay(ngayMeo, n), moSang: String(+(nen - 1 + lech(1.2)).toFixed(1)), moChieu: String(+(nen + 1.6 + lech(1.4) + (n === 5 ? 4 : 0)).toFixed(1)), am: n === 6 ? 'khô' : n === 14 ? 'ướt' : 'vừa', tuoi: n < 4 ? '0' : n % 2 ? '4' : '2', mua: ngau() > 0.75 ? 'nhỏ' : 'không', ghiChu: n === 9 ? 'Bắt đầu thấy nụ trắng ở đầu dòng 3' : '' });
+      }
+      const phan = { 12: .12, 13: .18, 14: .2, 15: .16, 16: .1, 17: .05, 21: .06, 22: .07, 23: .04, 24: .02 };
+      for (const [n, p] of Object.entries(phan)) if (Number(n) <= denNgay) for (const x of dong) them('hai', { vuId, dongId: x.id, ngay: T.congNgay(ngayMeo, Number(n)), loai: 'Búp', kg: String(+(x.he / 100 * 560 * p).toFixed(1)), gia: Number(n) < 18 ? '62000' : '55000' });
+      them('chi', { vuId, ngay: ngayMeo, khoan: 'Meo giống', tien: '2500000' }); them('chi', { vuId, ngay: ngayMeo, khoan: 'Công chất dòng', tien: '3000000' }); them('chi', { vuId, ngay: T.congNgay(ngayMeo, -10), khoan: 'Vôi, phân, vi sinh', tien: '600000' });
+      return vuId;
+    };
+    vuMot('v1', 'Vụ mẫu đã xong', T.congNgay(homNay, -52), 99, 12, true);
+    vuMot('v2', 'Vụ mẫu đang chạy', T.congNgay(homNay, -9), 9, 12, false);
+    if (coTroi) { // bản xem thử không gọi được dự báo thật
+      const ng = Array.from({ length: 8 }, (_, i) => T.congNgay(homNay, i - 1));
+      d.troi.push({ id: 'nay', mau: true, ngay: ng, max: [32, 32, 31, 30, 31, 32, 33, 32], min: [22, 22, 21, 20, 21, 22, 22, 23], mua: [0, 0, 24, 6, 0, 0, 0, 2], gio: [18, 20, 32, 24, 18, 16, 18, 20], xs: [], am: [], luc: Date.now() });
+    }
+    return d;
+  },
+};

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Sổ nấm rơm</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Ghi chép, theo dõi và phân tích vụ nấm rơm ngoài trời. Dùng được khi mất mạng.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.open-meteo.com https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
+<meta name="theme-color" content="#F2C744">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="css/giao-dien.css">
+</head>
+<body>
+<main id="man"></main>
+<nav class="duoi" aria-label="Các phần"><div id="nav"></div></nav>
+<section class="to" id="to" role="dialog" aria-modal="true" aria-labelledby="toten" hidden></section>
+<div id="bao" role="status" aria-live="polite" hidden></div>
+<div class="hoi" id="hoi" role="alertdialog" aria-modal="true" aria-labelledby="hoichu" hidden></div>
+<noscript>Phần mềm này cần bật JavaScript trong trình duyệt.</noscript>
+<script src="js/tien-ich.js"></script>
+<script src="js/loi-noi.js"></script>
+<script src="js/phan-tich.js"></script>
+<script src="js/kho.js"></script>
+<script src="js/thoi-tiet.js"></script>
+<script src="js/dong-bo.js"></script>
+<script src="js/thu-vien.js"></script>
+<script src="js/so-mau.js"></script>
+<script src="js/hinh-ve.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

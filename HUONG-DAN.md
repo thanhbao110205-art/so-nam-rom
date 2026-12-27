@@ -1,0 +1,63 @@
+# Sổ nấm rơm: cách đăng lên mạng và gom số liệu về một chỗ
+
+Phần mềm là một trang web tĩnh, không cần máy chủ và không tốn tiền. Có hai việc, làm một lần:
+
+1. Đăng trang web lên GitHub Pages để điện thoại nào cũng mở được.
+2. Nối với Google Sheet để số liệu của mọi máy chảy về một nơi.
+
+Chưa làm việc 2 thì trang vẫn dùng được, chỉ là số liệu nằm riêng trong từng điện thoại.
+
+## Việc 1: đăng lên GitHub Pages
+
+1. Tạo một kho mới trên GitHub, ví dụ `so-nam-rom`. Tài khoản miễn phí cần để kho ở chế độ **Public** thì Pages mới chạy.
+2. Đưa toàn bộ tệp trong thư mục này vào kho.
+3. Vào **Settings**, chọn **Pages**. Ở mục **Branch** chọn `main`, thư mục `/ (root)`, rồi bấm **Save**.
+4. Chờ vài phút, địa chỉ có dạng `https://ten-cua-ban.github.io/so-nam-rom/`.
+
+Kho công khai chỉ chứa phần mềm. Số liệu, ảnh, mã nhà và vị trí nền nấm **không** nằm trong kho.
+
+## Việc 2: nối với Google Sheet
+
+1. Mở Google Sheets, tạo một trang tính trống, đặt tên ví dụ "Sổ nấm rơm".
+2. Trong trang tính đó, chọn **Tiện ích mở rộng**, rồi **Apps Script**.
+3. Xóa hết chữ có sẵn, dán toàn bộ nội dung tệp `google/Code.gs` vào.
+4. Tìm dòng `const MA_NHA = 'DOI-MA-NAY';` và đổi thành mã riêng, ít nhất 10 ký tự. Đừng dùng lại mật khẩu nào đang có. Bấm **Lưu**.
+5. Bấm **Triển khai**, chọn **Tùy chọn triển khai mới**, loại **Ứng dụng web**:
+   - Thực thi bằng tên: **Tôi**
+   - Người có quyền truy cập: **Bất kỳ ai**
+6. Bấm **Triển khai**. Google hỏi quyền ghi Trang tính và Drive của bạn; đọc kỹ rồi cho phép. Vì đây là mã tự viết nên Google có thể hiện cảnh báo "chưa xác minh".
+7. Chép địa chỉ ứng dụng web (kết thúc bằng `/exec`).
+8. Mở trang Sổ nấm rơm trên máy bạn, vào **Cài đặt**, bấm **Nối với Google Sheet**, dán địa chỉ và mã nhà.
+
+"Bất kỳ ai" nghĩa là ai biết địa chỉ cũng gọi được, nhưng không có mã nhà thì không đọc hay ghi được gì. Lỡ lộ mã thì đổi `MA_NHA`, triển khai lại bản mới rồi gửi link cài sẵn mới.
+
+## Cài cho điện thoại cha mẹ
+
+1. Trên máy bạn, vào **Cài đặt**, bấm **Tạo link cài sẵn cho máy khác**.
+2. Gửi link đó qua Zalo. Link có chứa mã nhà nên chỉ gửi người trong nhà.
+3. Mở link bằng **Chrome** (Android) hoặc **Safari** (iPhone), không mở ngay trong Zalo, vì trình duyệt trong Zalo có thể chặn micro và không giữ số liệu.
+4. Bấm **Nối máy này**, rồi chọn người ghi trong **Cài đặt**.
+5. Trong menu trình duyệt chọn **Thêm vào màn hình chính**.
+
+Trên iPhone, ứng dụng ở màn hình chính có bộ nhớ riêng với Safari. Vì vậy sau khi thêm vào màn hình chính, mở nó rồi nối lại bằng tay ở **Cài đặt**.
+
+## Xem và phân tích số liệu
+
+- Mỗi loại số liệu là một trang trong Google Sheet: `vu`, `rom`, `dong`, `nhatky`, `hai`, `chi`, `anh`. Lọc, vẽ biểu đồ, tải Excel như bình thường.
+- Ảnh nằm trong thư mục Drive tên `Anh nam rom`.
+- Muốn sửa số thì sửa trong ứng dụng. Sửa thẳng trên Sheet thì điện thoại không nhận, vì phần mềm đọc từ cột cuối `duLieu`.
+
+## Khi sửa phần mềm
+
+- Ngưỡng cảnh báo và phép tính: `js/phan-tich.js`
+- Cách hiểu câu nói: `js/loi-noi.js`
+- Tài liệu: `js/thu-vien.js`
+- Màu và cỡ chữ: `css/giao-dien.css`
+- Sửa xong nhớ tăng số ở dòng `BAN` trong `sw.js`, nếu không điện thoại vẫn mở bản cũ.
+
+## Giới hạn cần biết
+
+- Nghe giọng nói cần có mạng. Máy không hỗ trợ thì dùng micro trên bàn phím.
+- Dự báo thời tiết của Open-Meteo miễn phí cho mục đích phi thương mại, và hay sót mưa rào nhỏ.
+- Trình duyệt có thể tự xóa số liệu của trang lâu ngày không mở, nên hãy nối Google Sheet hoặc gửi tệp sao lưu mỗi tuần.
+- Phần mềm chỉ nhắc và so sánh. Người trồng quyết định.
