@@ -142,6 +142,13 @@ textarea.o{min-height:92px;font-size:18px;resize:vertical}
 .noi{background:var(--romnhat);border-radius:16px;padding:14px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 .noi .nut.dang{background:var(--do);border-color:var(--do)}
 .xemanh{width:100%;max-height:60vh;object-fit:contain;background:#efe9e1;border-radius:12px;display:block}
+/* Bảng đo nhanh */
+.dodong{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:12px;align-items:center;padding:8px 0;border-top:1.500px solid var(--vien)}
+.dodong label{font-size:20px;font-weight:600;line-height:1.3}
+.dodong small{display:block;font-size:15px;font-weight:500;color:var(--mo)}
+.dodong input.o{text-align:center;font-size:26px;font-weight:600;min-height:60px;scroll-margin:90px 0 130px}
+.dodong.la small{color:var(--do)}
+.dodong.la input.o{border-color:var(--do);background:var(--donhat)}
 /* Thanh dưới */
 nav.duoi{position:fixed;left:0;right:0;bottom:0;z-index:10;background:#fff;border-top:2px solid var(--dat)}
 nav.duoi div{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}

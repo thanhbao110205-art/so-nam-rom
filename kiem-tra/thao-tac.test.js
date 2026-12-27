@@ -15,7 +15,7 @@ before(async () => {
 });
 after(async () => { await tb?.close(); may?.close(); });
 beforeEach(async () => {
-  c = await tb.newContext({ ...devices['Pixel 5'], locale: 'vi-VN', timezoneId: 'Asia/Ho_Chi_Minh' }); p = await c.newPage(); loi = [];
+  c = await tb.newContext({ ...devices['Pixel 5'], locale: 'vi-VN', timezoneId: 'Asia/Ho_Chi_Minh' }); p = await c.newPage(); p.setDefaultTimeout(5000); loi = [];
   p.on('pageerror', e => loi.push(e.message)); await p.route('https://api.open-meteo.com/**', r => r.abort());
   await p.goto(dia); await p.waitForSelector('#nav button');
   await p.evaluate(async () => { const v = await Kho.ghi('vu', { ten: 'Vụ thật', ngayMeo: TienIch.congNgay(TienIch.homNay(), -13), giaBan: '60000' }, ''); for (let i = 1; i <= 4; i++) await Kho.ghi('dong', { vuId: v.id, ten: String(i), soCuon: '28' }, ''); });
@@ -81,4 +81,42 @@ test('Tạo link cài sẵn thì phải thấy lời dặn chỉ gửi người 
 test('Dòng nóng được nêu tên ở màn hình Hôm nay', async () => {
   await moGhi(); await p.selectOption('#dongId', { label: 'Dòng 3' }); await p.fill('#moSang', '42'); await luu();
   assert.match(await p.textContent('.viec li.gap'), /Dòng 3 đo được 42/);
+});
+
+/* ---------- Bảng đo nhanh ---------- */
+const moBang = () => p.click('[data-lam=doNhanh]');
+const oDo = ten => p.locator('#to .dodong', { hasText: 'Dòng ' + ten }).locator('input');
+test('Bảng đo: điền vài dòng, lưu một lần, chỉ ghi dòng có điền', async () => {
+  await moBang(); await p.check('input[name=buoi][value=moSang]', { force: true });
+  await oDo(1).fill('33'); await oDo(3).fill('42,5'); assert.match(await p.locator('#to .dodong', { hasText: 'Dòng 3' }).textContent(), /Nóng/); await luu();
+  assert.deepEqual((await con('nhatky')).map(x => [x.dong, x.moSang, x.moChieu || '']).sort(), [['1', '33', ''], ['3', '42.5', '']]);
+  assert.match(await p.textContent('.viec li.gap'), /Dòng 3 đo được 42,5/);
+});
+test('Bảng đo: buổi chiều ghi thêm vào bản buổi sáng, không mất số sáng', async () => {
+  await moGhi(); await p.selectOption('#dongId', { label: 'Dòng 1' }); await p.fill('#moSang', '33'); await p.fill('#tuoi', '2'); await luu();
+  await moBang(); await p.check('input[name=buoi][value=moSang]', { force: true }); assert.equal(await oDo(1).inputValue(), '33');
+  await p.check('input[name=buoi][value=moChieu]', { force: true }); assert.equal(await oDo(1).inputValue(), ''); await oDo(1).fill('35'); await luu();
+  const ds = await con('nhatky'); assert.equal(ds.length, 1); assert.deepEqual([ds[0].moSang, ds[0].moChieu, ds[0].tuoi], ['33', '35', '2']);
+});
+test('Bảng đo: điền rồi mới đổi buổi thì số vừa điền còn nguyên', async () => {
+  await moBang(); await p.check('input[name=buoi][value=moSang]', { force: true }); await oDo(2).fill('34'); await p.check('input[name=buoi][value=moChieu]', { force: true }); await luu();
+  const [x] = await con('nhatky'); assert.deepEqual([x.dong, x.moSang || '', x.moChieu], ['2', '', '34']);
+});
+test('Bảng đo: số lạ thì hỏi lại, bấm Thôi thì chưa lưu gì', async () => {
+  await moBang(); await oDo(1).fill('33'); await oDo(2).fill('333'); await p.click('#to button[type=submit]');
+  assert.match(await p.textContent('#hoichu'), /Dòng 2.*333/); await p.click('#hoi [data-v=""]'); assert.equal((await con('nhatky')).length, 0);
+});
+test('Bảng đo: xóa số ghi nhầm thì bản chỉ có số đó cũng mất', async () => {
+  await moBang(); await oDo(1).fill('33'); await luu(); await moBang(); await oDo(1).fill(''); await luu(); assert.equal((await con('nhatky')).length, 0);
+});
+test('Bảng đo: người khác đã đo dòng nào thì thấy số của họ', async () => {
+  await p.evaluate(async () => { const g = App.d.dong.find(x => x.ten === '4'); await Kho.ghi('nhatky', { vuId: g.vuId, dongId: g.id, ngay: TienIch.homNay(), moSang: '31', moChieu: '31' }, 'Mẹ'); }); await taiLai();
+  await moBang(); assert.match(await p.locator('#to .dodong', { hasText: 'Dòng 4' }).textContent(), /Mẹ đo 31/); assert.equal(await oDo(4).inputValue(), '');
+});
+test('Bảng đo: phím Enter nhảy xuống dòng kế, chưa lưu', async () => {
+  await moBang(); await oDo(1).fill('33'); await oDo(1).press('Enter'); assert.equal(await oDo(2).evaluate(e => e === document.activeElement), true); assert.equal((await con('nhatky')).length, 0);
+});
+test('Nhật ký gộp ngày có nhiều dòng đo, bấm vào xem từng dòng', async () => {
+  await moBang(); for (const i of [1, 2, 3, 4]) await oDo(i).fill('3' + i); await luu();
+  await p.click('#nav [data-man=vu]'); await p.click('summary:has-text("Nhật ký")'); await p.click('[data-lam=nkngay]'); assert.equal(await p.locator('#to [data-lam=ghiNgay]').count(), 4);
 });
