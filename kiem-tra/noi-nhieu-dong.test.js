@@ -81,3 +81,11 @@ test('Sắp mưa trong 3 giờ tới thì nhắc che dòng, không nhắc hai l�
   assert.equal(PhanTich.canhBao({ vu, homNay: '2027-01-04', sapMua: m, troi: troiNgay }).filter(x => /[Cc]he/.test(x.chu)).length, 1);
   assert.equal(PhanTich.canhBao({ vu, homNay: '2027-01-04', sapMua: { ...m, cach: 7 } }).some(x => /Sắp mưa/.test(x.chu)), false);
 });
+
+/* ---------- Bộ hình ---------- */
+test('Mọi hình được gọi tên trong app.js đều có trong bộ hình', () => {
+  const co = new Set(require('../js/hinh-mau.js').ten), ma = require('node:fs').readFileSync(require('node:path').join(__dirname, '../js/app.js'), 'utf8');
+  const goi = [...ma.matchAll(/hm\('(\w+)'\)/g), ...ma.matchAll(/, '([a-z]+)'\](?=[,\]])/g)].map(x => x[1]);
+  for (let ma2 = 0; ma2 < 100; ma2++) for (const g of [3, 12]) goi.push(ThoiTiet.moTa(ma2, g).mau);
+  assert.ok(goi.length > 60); assert.deepEqual([...new Set(goi)].filter(x => !co.has(x)), []);
+});

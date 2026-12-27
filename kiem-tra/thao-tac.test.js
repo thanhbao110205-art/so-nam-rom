@@ -148,7 +148,7 @@ test('Nói: hôm qua thì ghi vào hôm qua', async () => { await batDauNoi(); a
 test('Nói: câu không có số vẫn giữ được làm ghi chú', async () => { await batDauNoi(); await noi('hôm nay có người tới coi nấm'); await luu(); const [n] = await con('nhatky'); assert.match(n.cauNoi, /người tới coi nấm/); });
 test('Nói: Hoàn tác trả lại đúng số cũ', async () => {
   await moGhi(); await p.fill('#moSang', '33'); await luu(); await batDauNoi(); await noi('mô sáng 40, hái 5 ký'); await luu(); assert.equal((await con('nhatky'))[0].moSang, '40');
-  await p.click('#bao button'); await p.waitForFunction(() => /Đã bỏ/.test(document.querySelector('#bao').textContent)); assert.equal((await con('nhatky'))[0].moSang, '33'); assert.equal((await con('hai')).length, 0);
+  assert.match(await p.textContent('#hoi'), /Đã lưu 2 món/); await p.click('#hoi [data-v="1"]'); await p.waitForFunction(() => /Đã bỏ/.test(document.querySelector('#bao').textContent)); assert.equal((await con('nhatky'))[0].moSang, '33'); assert.equal((await con('hai')).length, 0);
 });
 test('Nói: ghi thêm vào bản buổi sáng, không mất số sáng', async () => { await moGhi(); await p.fill('#moSang', '33'); await luu(); await batDauNoi(); await noi('mô chiều 35'); await luu(); const ds = await con('nhatky'); assert.equal(ds.length, 1); assert.deepEqual([ds[0].moSang, ds[0].moChieu], ['33', '35']); });
 test('Nói: chưa cho dùng micro thì chỉ cách bật và cách khác', async () => { await batDauNoi(); await p.evaluate(() => { window.may.onerror({ error: 'not-allowed' }); window.may.onend(); }); assert.match(await p.textContent('#nghe'), /bật Micro.*micro trên bàn phím/); assert.match(await p.textContent('#nutnoi'), /Bấm để nói/); });
@@ -178,7 +178,16 @@ const troiGia = (them = 0) => p.evaluate(async them => {
   await Kho.ghi('troi', { id: 'nay', ngay, max: ngay.map(() => 32), min: ngay.map(() => 24), mua: ngay.map(() => 0), xs: [], gio: ngay.map(() => 15), nay: { t: 31.4, am: 71, mua: 0, gio: 9, ma: 2 }, gio24: g, luc: Date.now() - them });
 }, them);
 test('Trời: thấy ngay số lúc này và giờ sắp mưa ở đầu trang, có nhắc che', async () => {
-  await troiGia(); await taiLai(); assert.match(await p.textContent('.troinay'), /Ngoài trời 31°, ẩm 71 %.*Mưa dông từ \d+ giờ/); assert.match(await p.textContent('.viec'), /Sắp mưa, che dòng nấm/); assert.equal(await p.locator('.troi.gio > div').count(), 12);
+  await troiGia(); await taiLai(); assert.match(await p.textContent('.troinay'), /31°.*Ẩm 71 %/); assert.match(await p.textContent('.mua1'), /Mưa dông từ \d+ giờ/); assert.match(await p.textContent('.viec'), /Sắp mưa, che dòng nấm/); assert.equal(await p.locator('.troi.gio > div').count(), 12);
 });
-test('Trời: mất mạng lâu thì nói rõ là số cũ', async () => { await troiGia(2 * 36e5); await taiLai(); assert.match(await p.textContent('#muctroi'), /chưa có số mới/); assert.match(await p.textContent('.troinay'), /Ngoài trời 29°/); });
-test('Trời: chưa có số thì có nút lấy, không báo lỗi', async () => { assert.match(await p.textContent('.troinay'), /Xem thời tiết lúc này/); await p.click('.troinay'); await p.waitForFunction(() => /Chưa lấy được/.test(document.querySelector('#bao').textContent)); });
+test('Trời: mất mạng lâu thì nói rõ là số cũ', async () => { await troiGia(2 * 36e5); await taiLai(); assert.match(await p.textContent('#muctroi'), /chưa có số mới/); assert.match(await p.textContent('.troinay'), /29°/); });
+test('Trời: chưa có số thì có nút lấy, không báo lỗi', async () => { assert.match(await p.textContent('.troinay'), /Xem thời tiết/); await p.click('.troinay'); await p.waitForFunction(() => /Chưa lấy được/.test(document.querySelector('#bao').textContent)); });
+
+/* ---------- Giao diện ---------- */
+test('Ô nhỏ dưới nút cho biết hôm nay đã ghi tới đâu', async () => {
+  assert.match(await p.textContent('.o1[data-lam=ghiHai]'), /Cân xong thì ghi/); await moGhi(); await p.fill('#moSang', '33'); await p.fill('#hai', '5'); await luu();
+  assert.match(await p.textContent('.o1[data-lam=ghiHai]'), /5 kg hôm nay/); assert.match(await p.textContent('.o1[data-lam=ghiNgay]'), /Hôm nay có ghi/);
+});
+test('Máy mới thì hỏi ai đang dùng, chọn xong không hỏi nữa', async () => {
+  await p.check('input[name=cd-nguoi][value="Mẹ"]', { force: true }); assert.equal(await p.locator('input[name=cd-nguoi]').count(), 0); await taiLai(); assert.equal(await p.locator('input[name=cd-nguoi]').count(), 0);
+});

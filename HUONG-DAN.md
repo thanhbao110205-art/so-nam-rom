@@ -45,7 +45,7 @@ Trên iPhone, ứng dụng ở màn hình chính có bộ nhớ riêng với Saf
 
 1. Bấm **Nói để ghi** rồi kể như thường ngày: "Mô sáng 33, tưới 2 thùng, dòng 3 mô 41, dòng 5 hái 7 ký". Ngừng nghĩ vài giây vẫn được.
 2. Nói xong thì bấm **Nói xong**, xem các món máy hiểu, sửa bằng nút cộng trừ, món nào sai hẳn thì bấm **Bỏ**.
-3. Bấm **Đúng rồi, lưu**. Lỡ lưu sai thì bấm **Hoàn tác** ngay ở dòng báo phía dưới.
+3. Bấm **Đúng rồi, lưu**. Máy hiện lại những món đã lưu. Lỡ lưu sai thì bấm **Lưu nhầm, lấy lại** ngay ở đó.
 4. Thấy gì lạ thì bấm **Chụp ảnh**. Chụp xong là ảnh đã vào sổ, phần mô tả bỏ trống cũng được.
 
 Lần đầu điện thoại sẽ hỏi quyền dùng micro, chọn **Cho phép**.
@@ -62,6 +62,7 @@ Lần đầu điện thoại sẽ hỏi quyền dùng micro, chọn **Cho phép*
 - Cách hiểu câu nói: `js/loi-noi.js`
 - Tài liệu: `js/thu-vien.js`
 - Màu và cỡ chữ: `css/giao-dien.css`
+- Hình icon: `js/hinh-mau.js`, mỗi hình một dòng, vẽ trong khung 48 x 48
 - Sửa xong nhớ tăng số ở dòng `BAN` trong `sw.js`, nếu không điện thoại vẫn mở bản cũ.
 - Trước khi đưa lên, chạy kiểm tra trên máy tính có cài Node.js: `node --test kiem-tra/tinh-toan.test.js`. Có dòng `not ok` thì chưa đưa lên. Tệp `kiem-tra/thao-tac.test.js` kiểm tra thao tác bấm, cần cài thêm Playwright.
 

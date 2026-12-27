@@ -53,17 +53,20 @@ const ThoiTiet = {
     const dot = g.slice(a, b + 1);
     return { chu: `từ ${this.gioNoi(g[a].tu)} đến ${this.gioNoi(g[b].den)}`, tu: g[a].tu, den: g[b].den, cach: a, xs: Math.max(...dot.map(x => x.xs)), mm: Math.round(dot.reduce((s, x) => s + x.mm, 0) * 10) / 10, dong: dot.some(x => x.ma >= 95) };
   },
-  /* Mã thời tiết quốc tế đổi ra lời và hình */
+  /* Mã thời tiết quốc tế đổi ra lời và tên hình trong hinh-mau.js */
   moTa(ma, gio = 12) {
-    const dem = gio >= 18 || gio < 6;
-    if (ma >= 95) return { chu: 'Mưa dông', hinh: 'set' };
-    if (ma >= 80) return { chu: ma === 82 ? 'Mưa rào lớn' : 'Mưa rào', hinh: 'mua' };
-    if (ma >= 61) return { chu: ma >= 65 ? 'Mưa lớn' : 'Có mưa', hinh: 'mua' };
-    if (ma >= 51) return { chu: 'Mưa phùn', hinh: 'mua' };
-    if (ma >= 45) return { chu: 'Sương mù', hinh: 'may' };
-    if (ma === 3) return { chu: 'Nhiều mây', hinh: 'may' };
-    if (ma === 2) return { chu: 'Có mây', hinh: 'may' };
-    return { chu: dem ? 'Trời quang' : 'Trời nắng', hinh: dem ? 'trang' : 'nang' };
+    const dem = gio >= 18 || gio < 6, mau = ma >= 95 ? 'set' : ma === 65 || ma === 82 ? 'mualon' : ma >= 61 ? 'muavua' : ma >= 51 ? 'muanho' : ma >= 45 ? 'suong' : ma === 3 ? 'may' : ma >= 1 ? (dem ? 'dem' : 'nangmay') : dem ? 'trang' : 'nang';
+    return { chu: this.loiTa(ma, dem), mau };
+  },
+  loiTa(ma, dem) {
+    if (ma >= 95) return 'Mưa dông';
+    if (ma >= 80) return ma === 82 ? 'Mưa rào lớn' : 'Mưa rào';
+    if (ma >= 61) return ma >= 65 ? 'Mưa lớn' : 'Có mưa';
+    if (ma >= 51) return 'Mưa phùn';
+    if (ma >= 45) return 'Sương mù';
+    if (ma === 3) return 'Nhiều mây';
+    if (ma === 2) return 'Có mây';
+    return dem ? 'Trời quang' : 'Trời nắng';
   },
 };
 if (typeof module !== 'undefined') module.exports = ThoiTiet;
