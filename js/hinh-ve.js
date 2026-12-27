@@ -37,7 +37,7 @@ const HinhVe = (() => {
     const buoc = nm > 20 ? 5 : 2, truc = []; for (let i = 0; i <= nm; i += buoc) truc.push(`<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${i}</text>`);
     return `<div class="chugiai"><span><i style="background:#1f6fb2"></i>Sáng</span><span><i style="background:#c2410c"></i>Chiều</span><span><i class="dai"></i>Khoảng tốt ${ng.moTotTu}–${ng.moTotDen} °C</span></div>
     <svg class="bieudo" viewBox="0 0 ${W} ${H}" role="img" aria-label="Nhiệt độ mô theo ngày"><rect x="${L}" y="${y(ng.moTotDen)}" width="${W - L - R}" height="${y(ng.moTotTu) - y(ng.moTotDen)}" fill="#dcebd3"/>${vach}<path d="M${L} ${y(ng.moCao)}H${W - R}" stroke="#a61b1b" stroke-width="1.500" stroke-dasharray="5 4"/><path d="${duong('sang')}" fill="none" stroke="#1f6fb2" stroke-width="2"/><path d="${duong('chieu')}" fill="none" stroke="#c2410c" stroke-width="2"/>${cham('sang', '#1f6fb2')}${cham('chieu', '#c2410c')}${truc.join('')}</svg>
-    <p class="nho">Trục ngang là ngày sau khi xuống meo. Vạch đỏ: ${ng.moCao} °C, mức cần mở bớt áo.</p>`;
+    <p class="nho">Trục ngang là ngày sau khi xuống meo. Vạch đỏ: ${ng.moCao} °C, mức cần mở bớt áo. Ngày đo nhiều lần thì chấm là số trung bình.</p>`;
   }
 
   /* Thanh ngang: ds = [{ten, v, chu, chinh}] */

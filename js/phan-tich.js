@@ -148,7 +148,7 @@ const PhanTich = (() => {
         const mai = Math.min(i + 1, troi.ngay.length - 1);
         const mua = Math.max(troi.mua[i] ?? 0, troi.mua[mai] ?? 0), ngayMua = (troi.mua[mai] ?? 0) > (troi.mua[i] ?? 0) ? 'ngày mai' : 'hôm nay';
         if (mua >= ng.muaLon) them('gap', `Che dòng nấm, khơi rãnh, hoãn tưới`, `Dự báo ${ngayMua} mưa khoảng ${T.viet(mua, 0)} mm.`);
-        if (n !== null && n >= 0 && n <= 11 && (troi.min[mai] ?? 99) < ng.demLanh) them('nhac', 'Tối nay đậy rơm dày hơn, chắn gió', `Dự báo đêm xuống ${T.viet(troi.min[mai], 0)} °C.`);
+        if (n !== null && n >= 0 && n <= 11 && (troi.min[mai] ?? 99) < ng.demLanh) them('nhac', 'Tối nay đậy rơm dày hơn, chắn gió', `Dự báo đêm xuống ${T.viet(troi.min[mai])} °C.`);
         if (n !== null && n >= 0 && (troi.max[i] ?? 0) >= ng.truaNong) them('nhac', 'Trưa nay đo lại nhiệt độ mô', `Trời nóng tới ${T.viet(troi.max[i], 0)} °C.`);
         if ((troi.gio?.[i] ?? 0) >= ng.gioManh) them('nhac', 'Chằn lại áo rơm và lưới', `Gió giật tới ${T.viet(troi.gio[i], 0)} km/h.`);
       }
