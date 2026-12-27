@@ -111,7 +111,7 @@ const PhanTich = (() => {
 
   /* CẢNH BÁO: ghép ngày của vụ, số đo gần nhất và dự báo thời tiết thành việc cần làm.
      muc: 'gap' làm ngay, 'nhac' việc nên làm, 'biet' thông tin */
-  function canhBao({ vu, homNay, nhatky = [], troi = null, ng = NGUONG, tenDong = () => '' }) {
+  function canhBao({ vu, homNay, nhatky = [], troi = null, sapMua: dotMua = null, ng = NGUONG, tenDong = () => '' }) {
     const ra = [], them = (muc, chu, vi) => ra.push({ muc, chu, vi });
     const n = vu.ngayMeo ? T.soNgay(vu.ngayMeo, homNay) : null;
     const thang = Number(homNay.split('-')[1]);
@@ -130,7 +130,7 @@ const PhanTich = (() => {
 
     /* Mưa hôm nay và ngày mai theo dự báo */
     const i = troi && troi.ngay ? troi.ngay.indexOf(homNay) : -1, mai = i < 0 ? -1 : Math.min(i + 1, troi.ngay.length - 1);
-    const mua = i < 0 ? 0 : Math.max(troi.mua[i] ?? 0, troi.mua[mai] ?? 0), sapMua = i >= 0 && mua >= ng.muaLon;
+    const mua = i < 0 ? 0 : Math.max(troi.mua[i] ?? 0, troi.mua[mai] ?? 0), ganMua = dotMua && dotMua.cach <= 3, sapMua = ganMua || (i >= 0 && mua >= ng.muaLon);
 
     if (n === null || n < 0) {
       if (vu.uBatDau && !vu.uXong) {
@@ -155,9 +155,10 @@ const PhanTich = (() => {
       if (!nhatky.some(x => !x.xoa && x.vuId === vu.id && x.ngay === homNay) && n <= 33) them('nhac', 'Hôm nay chưa ghi số liệu', 'Bấm nút Ghi hôm nay, khoảng một phút.');
     }
 
+    if (ganMua) them('gap', 'Sắp mưa, che dòng nấm và hoãn tưới', `Dự báo ${dotMua.dong ? 'mưa dông' : 'mưa'} khoảng ${dotMua.tu} đến ${dotMua.den} giờ, khả năng ${dotMua.xs} %.`);
     if (i >= 0) {
       const ngayMua = (troi.mua[mai] ?? 0) > (troi.mua[i] ?? 0) ? 'ngày mai' : 'hôm nay';
-      if (sapMua) them('gap', `Che dòng nấm, khơi rãnh, hoãn tưới`, `Dự báo ${ngayMua} mưa khoảng ${T.viet(mua, 0)} mm.`);
+      if (sapMua && !ganMua) them('gap', `Che dòng nấm, khơi rãnh, hoãn tưới`, `Dự báo ${ngayMua} mưa khoảng ${T.viet(mua, 0)} mm.`);
       if (n !== null && n >= 0 && n <= 11 && (troi.min[mai] ?? 99) < ng.demLanh) them('nhac', 'Tối nay đậy rơm dày hơn, chắn gió', `Dự báo đêm xuống ${T.viet(troi.min[mai])} °C.`);
       if (n !== null && n >= 0 && (troi.max[i] ?? 0) >= ng.truaNong) them('nhac', 'Trưa nay đo lại nhiệt độ mô', `Trời nóng tới ${T.viet(troi.max[i], 0)} °C.`);
       if ((troi.gio?.[i] ?? 0) >= ng.gioManh) them('nhac', 'Chằn lại áo rơm và lưới', `Gió giật tới ${T.viet(troi.gio[i], 0)} km/h.`);

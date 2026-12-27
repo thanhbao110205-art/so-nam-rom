@@ -1,27 +1,67 @@
-/* THỜI TIẾT: lấy dự báo miễn phí của Open-Meteo (không cần đăng ký). Mất mạng thì dùng bản lưu gần nhất. */
+/* THỜI TIẾT: lấy số lúc này và dự báo miễn phí của Open-Meteo (không cần đăng ký). Mất mạng thì dùng bản lưu gần nhất.
+   Số "lúc này" do mô hình thời tiết tính ra, không phải máy đo đặt ở nền nấm. */
 'use strict';
 const ThoiTiet = {
-  async lay(viTri, soNgayQua = 3) {
+  async lay(viTri) {
     const u = 'https://api.open-meteo.com/v1/forecast?latitude=' + viTri.lat + '&longitude=' + viTri.lon +
+      '&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m' +
+      '&hourly=temperature_2m,relative_humidity_2m,precipitation,precipitation_probability,weather_code' +
       '&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_gusts_10m_max' +
-      '&hourly=relative_humidity_2m&current=temperature_2m,relative_humidity_2m,precipitation' +
-      '&timezone=Asia%2FHo_Chi_Minh&forecast_days=7&past_days=' + Math.min(92, Math.max(1, soNgayQua));
-    const r = await fetch(u);
+      '&timezone=Asia%2FHo_Chi_Minh&forecast_days=7&past_days=1';
+    const r = await fetch(u, { cache: 'no-store' });
     if (!r.ok) throw new Error('Dự báo trả lỗi ' + r.status);
     return this.gon(await r.json());
   },
+  /* Chỉ giữ phần cần dùng: bảy ngày, và từng giờ của hôm nay, ngày mai, ngày mốt */
   gon(j) {
-    const d = j.daily, h = j.hourly;
-    const am = d.time.map(ng => {
-      const v = h ? h.time.map((t, i) => t.startsWith(ng) ? h.relative_humidity_2m[i] : null).filter(x => x !== null) : [];
-      return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null;
-    });
+    const d = j.daily, h = j.hourly, c = j.current;
+    const tu = Math.max(0, h ? h.time.indexOf(d.time[1] + 'T00:00') : 0), cat = a => (a || []).slice(tu, tu + 72);
     return {
       ngay: d.time, max: d.temperature_2m_max, min: d.temperature_2m_min, mua: d.precipitation_sum,
-      xs: d.precipitation_probability_max, gio: d.wind_gusts_10m_max, am,
-      nay: j.current ? { t: j.current.temperature_2m, am: j.current.relative_humidity_2m, mua: j.current.precipitation } : null,
+      xs: d.precipitation_probability_max, gio: d.wind_gusts_10m_max,
+      nay: c ? { t: c.temperature_2m, am: c.relative_humidity_2m, mua: c.precipitation, gio: c.wind_speed_10m, ma: c.weather_code } : null,
+      gio24: h ? { t: cat(h.time), nhiet: cat(h.temperature_2m), am: cat(h.relative_humidity_2m), mua: cat(h.precipitation), xs: cat(h.precipitation_probability), ma: cat(h.weather_code) } : null,
       luc: Date.now(),
     };
+  },
+  /* Vị trí của giờ hiện tại trong bảng từng giờ */
+  viTriGio(t, luc) {
+    const hai = x => String(x).padStart(2, '0');
+    return t?.gio24 ? t.gio24.t.indexOf(`${luc.getFullYear()}-${hai(luc.getMonth() + 1)}-${hai(luc.getDate())}T${hai(luc.getHours())}:00`) : -1;
+  },
+  /* Trời lúc này. Số lấy quá một giờ thì thay bằng dự báo của đúng giờ này và đánh dấu là số cũ */
+  bayGio(t, luc = new Date()) {
+    if (!t) return null;
+    if (t.nay && t.nay.ma !== undefined && luc - t.luc < 36e5) return { ...t.nay, cu: false };
+    const i = this.viTriGio(t, luc); if (i < 0) return null;
+    const g = t.gio24; return { t: g.nhiet[i], am: g.am[i], mua: g.mua[i + 1] ?? 0, gio: null, ma: g.ma[i], cu: true };
+  },
+  /* Mười hai giờ tới. Lượng mưa ghi ở 16:00 là mưa từ 15 đến 16 giờ */
+  gioToi(t, luc = new Date(), so = 12) {
+    const i = this.viTriGio(t, luc); if (i < 0) return [];
+    const g = t.gio24, ra = [];
+    for (let k = i + 1; k <= i + so && k < g.t.length; k++) { const den = Number(g.t[k].slice(11, 13)); ra.push({ tu: (den + 23) % 24, den, nhiet: g.nhiet[k], mm: g.mua[k] ?? 0, xs: g.xs[k] ?? 0, ma: g.ma[k] }); }
+    return ra;
+  },
+  /* Đợt mưa gần nhất trong mười hai giờ tới, hoặc null. cach là số giờ nữa thì bắt đầu */
+  sapMua(t, luc = new Date()) {
+    const g = this.gioToi(t, luc), co = x => (x.xs >= 50 && x.mm >= 0.2) || x.mm >= 1, a = g.findIndex(co);
+    if (a < 0) return null;
+    let b = a; while (g[b + 1] && co(g[b + 1])) b++;
+    const dot = g.slice(a, b + 1);
+    return { tu: g[a].tu, den: g[b].den, cach: a, xs: Math.max(...dot.map(x => x.xs)), mm: Math.round(dot.reduce((s, x) => s + x.mm, 0) * 10) / 10, dong: dot.some(x => x.ma >= 95) };
+  },
+  /* Mã thời tiết quốc tế đổi ra lời và hình */
+  moTa(ma, gio = 12) {
+    const dem = gio >= 18 || gio < 6;
+    if (ma >= 95) return { chu: 'Mưa dông', hinh: 'set' };
+    if (ma >= 80) return { chu: ma === 82 ? 'Mưa rào lớn' : 'Mưa rào', hinh: 'mua' };
+    if (ma >= 61) return { chu: ma >= 65 ? 'Mưa lớn' : 'Có mưa', hinh: 'mua' };
+    if (ma >= 51) return { chu: 'Mưa phùn', hinh: 'mua' };
+    if (ma >= 45) return { chu: 'Sương mù', hinh: 'may' };
+    if (ma === 3) return { chu: 'Nhiều mây', hinh: 'may' };
+    if (ma === 2) return { chu: 'Có mây', hinh: 'may' };
+    return { chu: dem ? 'Trời quang' : 'Trời nắng', hinh: dem ? 'trang' : 'nang' };
   },
 };
 if (typeof module !== 'undefined') module.exports = ThoiTiet;

@@ -90,6 +90,10 @@ function nhanAnh(a) {
   if (a.du && !a.xoa) {
     const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(a.du);
     if (!m) return { ok: false, loi: 'Ảnh không đúng dạng' };
+    if (!link) { // ảnh này đã có trong Drive (điện thoại sửa mô tả rồi gửi lại) thì dùng lại, không tạo tệp thứ hai
+      const s = bang('anh'), h = s.getLastRow() > 1 ? s.getRange(2, COT.anh.length + 6, s.getLastRow() - 1, 1).getValues() : [];
+      h.forEach(function (r) { const x = JSON.parse(r[0] || '{}'); if (x.id === a.id && x.link) link = x.link; });
+    }
     if (!link) {
       const it = DriveApp.getFoldersByName('Anh nam rom');
       const thuMuc = it.hasNext() ? it.next() : DriveApp.createFolder('Anh nam rom');

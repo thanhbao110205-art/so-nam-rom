@@ -25,7 +25,9 @@ const SoMau = {
     vuMot('v2', 'Vụ mẫu đang chạy', T.congNgay(homNay, -9), 9, 12, false);
     if (coTroi) { // bản xem thử không gọi được dự báo thật
       const ng = Array.from({ length: 8 }, (_, i) => T.congNgay(homNay, i - 1));
-      d.troi.push({ id: 'nay', mau: true, ngay: ng, max: [32, 32, 31, 30, 31, 32, 33, 32], min: [22, 22, 21, 20, 21, 22, 22, 23], mua: [0, 0, 24, 6, 0, 0, 0, 2], gio: [18, 20, 32, 24, 18, 16, 18, 20], xs: [], am: [], luc: Date.now() });
+      d.troi.push({ id: 'nay', mau: true, ngay: ng, max: [32, 32, 31, 30, 31, 32, 33, 32], min: [22, 22, 21, 20, 21, 22, 22, 23], mua: [0, 0, 24, 6, 0, 0, 0, 2], gio: [18, 20, 32, 24, 18, 16, 18, 20], xs: [], am: [], luc: Date.now(),
+        nay: { t: 31.2, am: 72, mua: 0, gio: 9, ma: 2 },
+        gio24: (() => { const g = { t: [], nhiet: [], am: [], mua: [], xs: [], ma: [] }, bay = new Date().getHours(); for (let i = 0; i < 72; i++) { const h = i % 24, uot = i >= bay + 4 && i <= bay + 6; g.t.push(T.congNgay(homNay, Math.floor(i / 24)) + 'T' + String(h).padStart(2, '0') + ':00'); g.nhiet.push(Math.round(27 + 5 * Math.sin((h - 9) / 24 * 2 * Math.PI))); g.am.push(75); g.mua.push(uot ? 3 : 0); g.xs.push(uot ? 75 : 10); g.ma.push(uot ? 80 : 2); } return g; })() });
     }
     return d;
   },
