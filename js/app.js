@@ -5,7 +5,7 @@ const App = (() => {
   const T = TienIch, H = HinhVe, s = T.sach, ic = H.icon, $ = q => document.querySelector(q);
 
   /* ---------- 1. TRẠNG THÁI ---------- */
-  let man = 'homnay', vuXem = null, d = {}, tam = false, dangGui = false, loiGui = '', caiNgay = null, dangTroi = false, tim = '', nhomTL = -1, yeuTo = 'luoi';
+  let man = 'homnay', vuXem = null, d = {}, tam = false, dangGui = false, loiGui = '', caiNgay = null, dangTroi = false, loiTroi = '', tim = '', nhomTL = -1, yeuTo = 'luoi';
   const NOI0 = 'Cần Thơ (mặc định)';
   const CD0 = { nguoi: '', url: '', ma: '', moc: 0, lat: 10.03, lon: 105.78, noi: NOI0, nguong: {}, saoLuu: 0, docLai: true };
   let cd = { ...CD0 };
@@ -432,7 +432,7 @@ const App = (() => {
     async xoahet() { if (!await hoi('Xóa hết số liệu trong máy này? Không lấy lại được nếu chưa sao lưu.', 'Xóa hết', true)) return; await Kho.xoaSach(); vuXem = null; cd.moc = 0; luuCD(); await napLai(); ve(); bao('Đã xóa'); },
     noi_bat: () => batNoi(),
     xemTroi() { $('#muctroi')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); },
-    async layTroi() { if (navigator.onLine === false) return bao('Đang mất mạng. Có mạng lại sẽ tự cập nhật.'); bao(await layTroi(true) ? 'Đã cập nhật thời tiết' : 'Chưa lấy được thời tiết. Thử lại sau ít phút.'); },
+    async layTroi() { if (navigator.onLine === false) return bao('Đang mất mạng. Có mạng lại sẽ tự cập nhật.'); bao(await layTroi(true) ? 'Đã cập nhật thời tiết' : `Chưa lấy được thời tiết. ${loiTroi}. Thử lại sau ít phút.`); },
   };
   let cuoiDong = '';
   const LOAIANH = ['Dòng nấm', 'Nụ, tai nấm', 'Mốc, bệnh', 'Rơm, đống ủ', 'Nhãn meo, vi sinh', 'Khác'];
@@ -590,8 +590,8 @@ const App = (() => {
   async function layTroi(ep) {
     const t = troi(); if (dangTroi || (!ep && t && !t.mau && t.gio24 && Date.now() - t.luc < 9e5 && t.ngay.includes(T.homNay()))) return;
     dangTroi = true; if (ep && !dangNhap()) giuCuon(ve);
-    let loi = false;
-    try { const m = await ThoiTiet.lay(cd); await Kho.ghi('troi', { ...m, id: 'nay' }); await napLai(); } catch (e) { loi = true; }
+    let loi = ''; loiTroi = '';
+    try { const m = await ThoiTiet.lay(cd); await Kho.ghi('troi', { ...m, id: 'nay' }); await napLai(); } catch (e) { loi = loiTroi = e instanceof TypeError ? 'Không tới được nơi cho số thời tiết' : e.message || 'Lỗi lạ'; }
     dangTroi = false; if (!dangNhap()) giuCuon(ve); else canVe = true; return !loi;
   }
   async function linkCaiDat() {
