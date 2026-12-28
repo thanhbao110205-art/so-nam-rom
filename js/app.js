@@ -5,7 +5,7 @@ const App = (() => {
   const T = TienIch, H = HinhVe, s = T.sach, ic = H.icon, hm = HinhMau.ve, $ = q => document.querySelector(q);
 
   /* ---------- 1. TRẠNG THÁI ---------- */
-  let man = 'homnay', vuXem = null, d = {}, tam = false, dangGui = false, loiGui = '', caiNgay = null, dangTroi = false, loiTroi = '', tim = '', nhomTL = -1, yeuTo = 'luoi';
+  let man = 'homnay', vuXem = null, d = {}, tam = false, dangGui = false, loiGui = '', caiNgay = null, dangTroi = false, loiTroi = '', tim = '', nhomTL = -1, nganTL = 'kn', yeuTo = 'luoi';
   const NOI0 = 'Cần Thơ (mặc định)';
   const CD0 = { nguoi: '', url: '', ma: '', moc: 0, lat: 10.03, lon: 105.78, noi: NOI0, nguong: {}, saoLuu: 0, docLai: true, tuRieng: [] }; // tuRieng: những từ máy hay nghe sai ở nhà này, dạng [máy nghe, đúng là]
   let cd = { ...CD0 };
@@ -81,7 +81,7 @@ const App = (() => {
   const goiCu = (b, k) => [...new Set(con(b).map(x => x[k]).filter(Boolean))].slice(0, 12);
 
   /* Tờ nhập liệu phủ kín màn hình */
-  const HTO = [[/^Nói/, 'mic'], [/^Ảnh|^Chụp/, 'chup'], [/^Đo/, 'do'], [/hái/i, 'hai'], [/rơm/i, 'cuon'], [/dòng/i, 'dong'], [/chi /i, 'chi'], [/vụ/i, 'caynam'], [/Google/, 'gui'], [/^Ghi|ngày/i, 'ghi']];
+  const HTO = [[/^Làm thử|^Cách chia/, 'thu'], [/^Ảnh thật/, 'chup'], [/^Nói/, 'mic'], [/^Ảnh|^Chụp/, 'chup'], [/^Đo/, 'do'], [/hái/i, 'hai'], [/rơm/i, 'cuon'], [/dòng/i, 'dong'], [/chi /i, 'chi'], [/vụ/i, 'caynam'], [/Google/, 'gui'], [/^Ghi|ngày/i, 'ghi']];
   let to = null, canVe = false; // canVe: có số mới trong lúc đang nhập, đóng tờ thì vẽ lại
   function moTo(ten, than, luu, them = {}) {
     dungNoi();
@@ -207,7 +207,7 @@ const App = (() => {
       <p class="nho">Nguồn: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>. Số do máy tính ước lượng cho cả vùng, không phải máy đo tại nền. Mưa rào nhỏ dễ bị sót, nên nhìn trời thêm.</p></div></section>`;
   }
 
-  const HMUC = { 'Ngày tháng': 'lich', 'Nền và giá bán': 'nen', 'Lô rơm': 'cuon', 'Dòng nấm': 'dong', 'Nhật ký': 'nhatky', 'Hái nấm': 'hai', 'Chi phí khác': 'chi', 'Ảnh': 'chup' };
+  const HMUC = { 'Ngày tháng': 'lich', 'Nền và giá bán': 'nen', 'Lô rơm': 'cuon', 'Dòng nấm': 'dong', 'Làm thử hai cách': 'thu', 'Nhật ký': 'nhatky', 'Hái nấm': 'hai', 'Chi phí khác': 'chi', 'Ảnh': 'chup' };
   const dauPhu = (mau, hinh, ten, phu = '') => `<div class="dau phu ${mau}"><div class="rong"><div><h1>${ten}</h1>${phu ? `<p>${phu}</p>` : ''}</div>${hm(hinh)}</div></div>`;
   const muc = (ten, dem, than, mo) => `<details class="muc" data-muc="${s(ten)}" ${mo ? 'open' : ''}><summary>${hm(HMUC[ten] || 'ghi')}<span>${ten}</span><span class="dem">${dem}</span></summary><div>${than}</div></details>`;
   const moMuc = new Set(['Ngày tháng']);
@@ -226,6 +226,7 @@ const App = (() => {
       ${M('Nền và giá bán', T.so(v.nenDienTich) ? T.viet(T.so(v.nenDienTich)) + ' m²' : '', `<p>${[v.nenGia && 'Thuê ' + T.tien(T.so(v.nenGia)), v.nenVoi && 'vôi ' + T.viet(T.so(v.nenVoi)) + ' kg', v.nenTruoc && 'vụ trước: ' + v.nenTruoc, v.giaBan && 'giá bán chung ' + T.tien(T.so(v.giaBan)) + ' mỗi kg'].filter(Boolean).map(s).join('; ') || 'Chưa ghi gì.'}</p><button class="nut gon" style="margin-top:10px" data-lam="moVu" data-id="${s(v.id)}">Sửa thông tin vụ</button>`)}
       ${M('Lô rơm', rom.length, (rom.length ? `<ul class="ds">${rom.map(x => li('moRom', x, x.noi || 'Chưa ghi nơi mua', [x.loai, x.tinhTrang, x.gia && T.tien(T.so(x.gia)) + ' mỗi cuộn'].filter(Boolean).join(', '), T.viet(T.so(x.soCuon)) + ' cuộn')).join('')}</ul>` : '') + '<button class="nut" data-lam="moRom">Thêm lô rơm</button>')}
       ${M('Dòng nấm', dong.length, (dong.length ? `<ul class="ds">${dong.map(x => li('moDong', x, 'Dòng ' + x.ten, [T.so(x.soCuon) && T.viet(T.so(x.soCuon)) + ' cuộn', x.meo && 'meo ' + x.meo, x.luoi && x.luoi.toLowerCase(), x.nhom && 'thử: ' + x.nhom].filter(Boolean).join(', '), T.viet(cua('hai', v.id).filter(h => h.dongId === x.id).reduce((a, h) => a + (T.so(h.kg) || 0), 0)) + ' kg')).join('')}</ul>` : '') + `<div class="haicot"><button class="nut" data-lam="moDong">Thêm một dòng</button><button class="nut" data-lam="nhieuDong">Thêm nhiều dòng</button></div>`)}
+      ${M('Làm thử hai cách', v.thu ? s(v.thu.moi) : '', veThu(v))}
       ${M('Nhật ký', nk.length, nk.length ? `<ul class="ds">${nkNgay.slice(0, 40).map(([ng, ds]) => ds.length > 3 ? `<li><button data-lam="nkngay" data-id="${s(ng)}"><span>Ngày ${T.ngayVN(ng)}<small>${ds.length} lần ghi, bấm để xem từng dòng</small></span></button></li>` : ds.map(x => li('ghiNgay', x, cauNgay(x), T.ngayVN(x.ngay) + ', ' + tenDong(x.dongId).toLowerCase() + (x.ghiChu ? '. ' + x.ghiChu : ''))).join('')).join('')}</ul>${nkNgay.length > 40 ? '<p class="nho">Đang hiện 40 ngày gần nhất. Bản đầy đủ có trong tệp Excel ở Cài đặt.</p>' : ''}` : '<p class="trong">Chưa ghi ngày nào.</p>')}
       ${M('Hái nấm', T.viet(hai.reduce((a, h) => a + (T.so(h.kg) || 0), 0)) + ' kg', (hai.length ? `<ul class="ds">${Object.entries(keGop).map(([ng, ds]) => ds.length > 3 ? `<li><button data-lam="haingay" data-id="${ng}"><span>Ngày ${T.ngayVN(ng)}<small>${ds.length} lần cân</small></span><span class="phai">${T.viet(ds.reduce((a, h) => a + (T.so(h.kg) || 0), 0))} kg</span></button></li>` : ds.map(x => li('ghiHai', x, tenDong(x.dongId), 'Ngày ' + T.ngayVN(x.ngay) + (x.loai ? ', ' + x.loai.toLowerCase() : ''), T.viet(T.so(x.kg)) + ' kg')).join('')).join('')}</ul>` : '') + '<button class="nut" data-lam="ghiHai">Ghi lần hái</button>')}
       ${M('Chi phí khác', T.tien(chi.reduce((a, c) => a + (T.so(c.tien) || 0), 0)), (chi.length ? `<ul class="ds">${chi.map(x => li('moChi', x, x.khoan || 'Khác', T.ngayVN(x.ngay) + (x.ghiChu ? ', ' + x.ghiChu : ''), T.tien(T.so(x.tien)))).join('')}</ul>` : '') + '<button class="nut" data-lam="moChi">Thêm khoản chi</button><p class="nho" style="margin-top:8px">Tiền rơm và tiền thuê nền đã ghi ở mục riêng, đừng ghi lại ở đây.</p>')}
@@ -251,6 +252,7 @@ const App = (() => {
       <section class="khoi"><div class="rong"><h2>${hm('do')}Nhiệt độ mô</h2>${ds.length ? H.bieuDoMo(ds, ng) + `<p style="margin-top:8px">${ngoai ? `${ngoai} trong ${lech.length} lần đo nằm ngoài khoảng ${ng.moThap}–${ng.moCao} °C.` : `Cả ${lech.length} lần đo đều nằm trong khoảng ${ng.moThap}–${ng.moCao} °C.`}</p><details class="muc"><summary>Xem bảng số</summary><div class="cuon"><table><tr><th>Ngày</th><th>Sáng °C</th><th>Chiều °C</th></tr>${ds.map(x => `<tr><td>${x.n}</td><td>${T.viet(x.sang)}</td><td>${T.viet(x.chieu)}</td></tr>`).join('')}</table></div></details>` : '<p class="trong">Ghi nhiệt độ mô vài ngày là có biểu đồ.</p>'}</div></section>
       ${veMoiTruong(v, ng)}
       <section class="khoi"><div class="rong"><h2>${hm('hai')}Hái theo ngày</h2>${theoNgay.length ? H.thanh(theoNgay.map(([a, b]) => ({ ten: 'Ngày ' + T.ngayVN(a) + (v.ngayMeo ? `, sau xuống meo ${T.soNgay(v.ngayMeo, a)} ngày` : ''), v: b, chu: T.viet(b) + ' kg', chinh: true }))) : '<p class="trong">Chưa có lần hái nào.</p>'}</div></section>
+      <section class="khoi"><div class="rong"><h2>${hm('thu')}Làm thử hai cách</h2>${veThu(v)}</div></section>
       <section class="khoi"><div class="rong"><h2>${hm('nu')}Cách nào ra nhiều nấm hơn</h2><p class="nho">Mỗi chấm là một dòng nấm, vạch đứng là trung bình. Chỉ tính những dòng có cân nấm riêng.</p><div class="chon" style="margin-top:10px">${YT.map(([a, b]) => `<button data-lam="yeuto" data-id="${a}" aria-pressed="${a === yeuTo}">${b}</button>`).join('')}</div>${sv.ds.length ? H.chamNhom(sv.ds) + (sv.ket ? `<p class="ket ${sv.ket.muc}">${s(sv.ket.chu)}</p>` : '<p class="ket">Mới có một nhóm nên chưa so được.</p>') : '<p class="trong">Chưa có dòng nào ghi mục này và có cân nấm riêng.</p>'}</div></section>
       <section class="khoi"><div class="rong"><h2>${hm('lich')}So các vụ</h2>${kvu.length > 1 ? H.thanh(kvu.map(o => ({ ten: `${o.x.ten}, meo ngày ${T.ngayDu(o.x.ngayMeo) || 'chưa ghi'}, ${o.k.lai < 0 ? 'lỗ' : 'lời'} ${T.tienGon(Math.abs(o.k.lai))}`, v: o.k.nangSuat, chu: T.viet(o.k.nangSuat) + ' kg', chinh: true }))) + '<p class="nho" style="margin-top:10px">Các vụ khác mùa nên khác thời tiết. Muốn biết cách làm nào hơn thì so các dòng trong cùng một vụ.</p>' : '<p class="trong">Cần ít nhất hai vụ có cân nấm.</p>'}</div></section>`;
   }
@@ -273,12 +275,51 @@ const App = (() => {
       ${benh.length ? `<section class="khoi"><div class="rong"><h2>${hm('mocxanh')}Trước khi thấy bệnh</h2><p class="nho">Ba ngày trước mỗi lần thấy bệnh, để tìm điểm giống nhau.</p><ul class="thongso">${benh.slice(-6).reverse().map(b => `<li>${hm(HLA[b.x.laThuong] || 'khac')}<div><b>${s(b.x.laThuong)}, ${T.ngayVN(b.x.ngay)}, ${s(tenDong(b.x.dongId).toLowerCase())}</b><p class="nho">${[b.mo !== null && `mô trung bình ${so(b.mo)} °C`, b.am !== null && `độ ẩm ${T.viet(b.am, 0)} %`, b.mua !== null && `mưa ${T.viet(b.mua, 0)} mm`, b.uot && `rơm ướt ${b.uot} lần`, b.kho && `rơm khô ${b.kho} lần`].filter(Boolean).join(', ').replace(/^./, c => c.toUpperCase()) || 'Chưa có số đo mấy ngày đó'}.</p></div></li>`).join('')}</ul></div></section>` : ''}`;
   }
 
+  /* LÀM THỬ: mỗi bài so một cách mới với cách cũ. truong: ô của dòng nấm được điền sẵn theo cách đã chọn */
+  const BAITHU = {
+    meo: { ten: 'Rải thêm meo', cu: 'Meo như cũ', moi: 'Thêm meo', dan: 'Dòng làm mới rải nhiều hơn khoảng một phần ba, ví dụ 30 bịch thành 40 bịch.', luc: 'meo' },
+    vitri: { ten: 'Rải meo hai mép', cu: 'Meo giữa dòng', moi: 'Meo hai mép', truong: 'viTriMeo', gt: ['Giữa dòng', 'Hai mép'], dan: 'Cùng số bịch meo, chỉ đổi chỗ rải.', luc: 'meo' },
+    luoi: { ten: 'Phủ lưới', cu: 'Không lưới', moi: 'Có lưới', truong: 'luoi', gt: ['Không lưới', 'Có lưới'], dan: 'Phủ và gỡ lưới cùng ngày cho mọi dòng làm mới.' },
+    rom: { ten: 'Rơm chỗ mới mua', cu: 'Rơm chỗ quen', moi: 'Rơm chỗ mới', truong: 'noiRom', dan: 'Hai loại rơm ủ cùng ngày, cùng cách. Mở từng dòng chọn đúng lô rơm.', luc: 'meo' },
+    xop: { ten: 'Khều nhẹ cho rơm thoáng', cu: 'Để yên', moi: 'Khều rơm', dan: 'Lấy cây khều nhẹ mặt rơm trước khi ra nụ, đừng động vào chỗ tơ đã bện.' },
+    tuoi: { ten: 'Đổi giờ hoặc số lần tưới', cu: 'Tưới như cũ', moi: 'Tưới chiều mát', dan: 'Tổng lượng nước hai bên bằng nhau, chỉ đổi giờ tưới.' },
+    khac: { ten: 'Cách khác, tự đặt tên', cu: 'Cách cũ', moi: 'Cách mới', dan: 'Chỉ đổi đúng một thứ. Đổi hai thứ một lúc thì không biết nhờ cái nào.' },
+  };
+  function veThu(v) {
+    const q = PhanTich.xetThu(d, v);
+    if (!q) return `<p>Muốn biết cách mới có hơn không thì làm thử trên vài dòng, để dòng cũ bên cạnh mà so. Máy chia dòng và tính kết quả giùm.</p><button class="nut" style="margin-top:12px" data-lam="lamThu">${hm('thu')}Bắt đầu làm thử</button>`;
+    const can = q.canA + q.canB, tong = q.a.length + q.b.length, so = ds => ds.map(x => x.ten).sort((a, b) => String(a).localeCompare(String(b), 'vi', { numeric: true })).map(x => s(x)).join(', ') || 'chưa có';
+    return `<div class="haiben"><div><b>${s(q.cu)}</b><span>Dòng ${so(q.a)}</span></div><div class="moi"><b>${s(q.moi)}</b><span>Dòng ${so(q.b)}</span></div></div>
+      ${q.dan ? `<p class="nho">${s(q.dan)}</p>` : ''}<p class="ket ${can >= tong && tong ? 'ro' : ''}">Đã cân riêng ${can} trong ${tong} dòng. ${can < tong ? 'Mỗi lần hái nhớ cân riêng từng dòng này, cân chung thì không so được.' : ''}</p>
+      ${q.khac.length ? `<p class="ket chua">Hai bên còn khác nhau về ${s(q.khac.join(', '))}. Nếu ghi đúng vậy thì kết quả có thể do chỗ đó, không phải do cách mới.</p>` : ''}
+      ${q.ds.length ? H.chamNhom(q.ds) + (q.ket ? `<p class="ket ${q.ket.muc}">${s(q.ket.chu)}</p>` : '') : ''}
+      <div class="haicot"><button class="nut gon" data-lam="xemThu">Xem cách chia</button><button class="nut gon nhe" data-lam="boThu">Bỏ bài thử</button></div>`;
+  }
+
+  /* TÀI LIỆU: bốn ngăn. Gõ vào ô tìm thì tìm trong cả bốn */
+  const NGAN = [['kn', 'Kinh nghiệm', 'xanhla', 'cha'], ['anh', 'Ảnh thật', 'xanhtroi', 'chup'], ['nc', 'Nghiên cứu', 'tim', 'sach'], ['tin', 'Tin và giá', 'vang', 'tien']];
+  const anhCua = k => VungMinh.anh.find(a => a.k === k);
+  const khungAnh = (a, them = '') => `<span class="khunganh ${them}"><img data-that src="${s(VungMinh.src(a))}" alt="${s(a.ten + '. ' + a.chu)}" ${them ? '' : 'loading="lazy"'} decoding="async"><span class="cho">Đang tải ảnh</span><span class="hong">Chưa tải được ảnh. Có mạng thì mở lại phần này.</span></span>`;
+  const theAnh = a => `<button class="theanh ${a.gap ? 'gap' : ''}" data-lam="anhthat" data-id="${a.k}">${khungAnh(a)}<b>${s(a.ten)}</b><span>${s(a.noi)}</span></button>`;
+  const nguonLi = o => `<a href="${s(o.u)}" target="_blank" rel="noopener noreferrer">${s(o.s)}</a>`;
+  const veLoi = o => `<li class="${o.m}">${o.m ? `<em>${VungMinh.MUC[o.m]}</em>` : ''}<p><b>${s(o.noi)}:</b> ${s(o.chu)}</p>${nguonLi(o)}${o.thu ? `<button class="nut gon" data-lam="lamThu" data-id="${o.thu}">${hm('thu')}Làm thử cách này</button>` : ''}</li>`;
+  const veBuoc = (b, mo) => { const a = b.anh && anhCua(b.anh); return `<details class="muc buoc" data-muc="kn-${b.k}" ${mo ? 'open' : ''}><summary>${hm(b.hinh)}<span>${b.ten}</span><span class="dem">${b.y.length} lời kể</span></summary><div>${a ? `<button class="anhbuoc" data-lam="anhthat" data-id="${a.k}">${khungAnh(a)}<span>${s(a.ten)}</span></button>` : ''}<div class="rutra"><h3>Rút ra</h3><p>${s(b.rut)}</p><h3>Ở nhà mình</h3><p>${s(b.lam)}</p></div><ul class="loike">${b.y.map(veLoi).join('')}</ul></div></details>`; };
+  const veBai = b => `<article class="bai ${b.gap ? 'gap' : ''}"><h3>${s(b.t)}</h3><p>${s(b.y)}</p>${b.a ? `<p class="ad">${s(b.a)}</p>` : ''}${nguonLi(b)}</article>`;
+  const veTin = b => `<article class="bai"><p class="ngaytin">${s(b.ngay)}</p><h3>${s(b.t)}</h3><p>${s(b.y)}</p>${nguonLi(b)}</article>`;
+  const veNgan = {
+    kn: () => `<section class="khoi"><div class="rong"><h2>${hm('cha')}Nhà nông quanh vùng làm sao</h2><p class="nho">Gom từ nhà nông và báo ở Hậu Giang, Cần Thơ, Vĩnh Long, Đồng Tháp. Đây là lời kể, chưa phải thí nghiệm, nên thử vài dòng trước.</p><div class="cacbuoc">${VungMinh.buoc.map(b => veBuoc(b, moMuc.has('kn-' + b.k))).join('')}</div></div></section>`,
+    anh: () => VungMinh.NHOMANH.map((t, i) => `<section class="khoi"><div class="rong"><h2>${hm(['caynam', 'meo', 'gap'][i])}${t}</h2><div class="luoianh">${VungMinh.anh.filter(a => a.nhom === i).map(theAnh).join('')}</div></div></section>`).join('') + '<section class="khoi"><div class="rong"><p class="nho">Bấm vào ảnh để xem lớn. Ảnh lấy từ kho ảnh tự do Wikimedia Commons, đã thu nhỏ, giữ tên người chụp và giấy phép. Phần lớn chụp ở nước khác, nên màu nấm có thể khác nấm nhà mình.</p></div></section>',
+    nc: () => `<section class="khoi"><div class="rong"><div class="chon"><button data-lam="nhomtl" data-id="-1" aria-pressed="${nhomTL < 0}">Tất cả</button>${ThuVien.nhom.map((t, i) => `<button data-lam="nhomtl" data-id="${i}" aria-pressed="${i === nhomTL}">${hm(['u', 'meo', 'do', 'contrung', 'tien', 'nen'][i])}${t}</button>`).join('')}</div>${ThuVien.bai.filter(b => nhomTL < 0 || b.n === nhomTL).map(veBai).join('')}<p class="nho">Xem ngày ${ThuVien.xem}. Nghiên cứu làm ở nơi khác, nên thử trên vài dòng trước khi làm cả nền.</p></div></section>`,
+    tin: () => `<section class="khoi"><div class="rong"><h2>${hm('tien')}Giá nấm rơm báo đã ghi</h2><p class="nho">Nghìn đồng một kg. <span class="maugia"></span>thu mua tại vùng trồng <span class="maugia cho"></span>bán ở chợ TP.HCM</p>${H.khoangGia(VungMinh.gia)}<p class="ket">Giá lên xuống theo rằm, Tết và mưa nhiều hay ít. Mỗi lần báo ghi một nơi, một loại nấm khác nhau, nên chỉ xem để ước chừng.</p></div></section><section class="khoi"><div class="rong"><h2>${hm('nhatky')}Tin gần đây</h2>${VungMinh.tin.map(veTin).join('')}<p class="nho">Xem ngày ${ThuVien.xem}. Tin không tự cập nhật.</p></div></section>`,
+  };
+  function veTimTL() {
+    const q = tim.trim().toLowerCase(), hop = (...c) => c.join(' ').replace(/\u00a0/g, ' ').toLowerCase().includes(q), lay = (t, h, ds, f) => ds.length ? `<h2>${hm(h)}${t}</h2>${f(ds)}` : '';
+    const loi = VungMinh.buoc.flatMap(b => b.y.filter(o => hop(b.ten, o.noi, o.chu, o.s)));
+    return `<section class="khoi"><div class="rong kqtim">${lay('Kinh nghiệm', 'cha', loi, d => `<ul class="loike">${d.map(veLoi).join('')}</ul>`) + lay('Ảnh thật', 'chup', VungMinh.anh.filter(a => hop(a.ten, a.chu, a.noi)), d => `<div class="luoianh">${d.map(theAnh).join('')}</div>`) + lay('Nghiên cứu', 'sach', ThuVien.bai.filter(b => hop(b.t, b.y, b.a, b.s)), d => d.map(veBai).join('')) + lay('Tin và giá', 'tien', VungMinh.tin.filter(b => hop(b.t, b.y, b.s, b.ngay)), d => d.map(veTin).join('')) || '<p class="trong">Không có bài nào khớp. Thử gõ một từ thôi, ví dụ: meo.</p>'}</div></section>`;
+  }
   function veTaiLieu() {
-    const q = tim.trim().toLowerCase(), ds = ThuVien.bai.filter(b => (nhomTL < 0 || b.n === nhomTL) && (!q || (b.t + b.y + b.a + b.s).toLowerCase().includes(q)));
-    return `${dauPhu('xanhtroi', 'sach', 'Tài liệu', 'Tóm tắt nghiên cứu và báo, có đường dẫn tới bản gốc')}<section class="khoi"><div class="rong"><label class="o" for="tim">Tìm trong tài liệu</label><input class="o" id="tim" type="search" value="${s(tim)}" autocomplete="off">
-      <div class="chon" style="margin-top:12px"><button data-lam="nhomtl" data-id="-1" aria-pressed="${nhomTL < 0}">Tất cả</button>${ThuVien.nhom.map((t, i) => `<button data-lam="nhomtl" data-id="${i}" aria-pressed="${i === nhomTL}">${hm(['u', 'meo', 'do', 'contrung', 'tien', 'nen'][i])}${t}</button>`).join('')}</div>
-      <div id="dsbai">${ds.map(b => `<article class="bai ${b.gap ? 'gap' : ''}"><h3>${s(b.t)}</h3><p>${s(b.y)}</p>${b.a ? `<p class="ad">${s(b.a)}</p>` : ''}<a href="${s(b.u)}" target="_blank" rel="noopener noreferrer">${s(b.s)}</a></article>`).join('') || '<p class="trong">Không có bài nào khớp.</p>'}</div>
-      <p class="nho">Xem ngày ${ThuVien.xem}. Kết quả nghiên cứu làm ở nơi khác, nên thử trên vài dòng trước khi làm cả nền.</p></div></section>`;
+    return `${dauPhu('xanhtroi', 'sach', 'Tài liệu', 'Kinh nghiệm, ảnh, nghiên cứu và giá, có đường dẫn tới bản gốc')}<section class="khoi"><div class="rong"><label class="o" for="tim">Tìm trong tài liệu</label><input class="o" id="tim" type="search" value="${s(tim)}" autocomplete="off">
+      <div class="ngan">${NGAN.map(([k, t, m, h]) => `<button class="${m}" data-lam="ngantl" data-id="${k}" aria-pressed="${k === nganTL && !tim.trim()}">${hm(h)}<span>${t}</span></button>`).join('')}</div></div></section><div id="dsbai">${tim.trim() ? veTimTL() : veNgan[nganTL]()}</div>`;
   }
 
   function veCaiDat() {
@@ -507,6 +548,41 @@ const App = (() => {
         }, { xoa: id ? { bang: 'dong', id } : null });
     },
     nhieuDong: () => LAM.moDong('', true),
+    lamThu(ma) {
+      const v = vuNay(); if (!v || v.ketThuc) return bao(v ? 'Vụ này đã xong, mở vụ mới rồi làm thử' : 'Mở vụ trước rồi mới làm thử được', 'Mở vụ mới', () => LAM.moVu());
+      const m0 = BAITHU[ma] ? ma : 'meo', b = BAITHU[m0], n = xepDong(v.id).length;
+      const nhac = k => { const x = BAITHU[k]; return s(x.dan) + (x.luc === 'meo' && v.ngayMeo && v.ngayMeo <= T.homNay() ? ' <b>Vụ này đã xuống meo rồi, nên để dành bài này cho vụ sau.</b>' : ''); };
+      moTo('Làm thử hai cách', `<p>Chỉ đổi một thứ, còn lại làm y như nhau. Hai dòng kề nhau là một cặp, máy bốc thăm dòng nào làm cách mới.</p>${oLoc('bai', 'Muốn thử gì', Object.entries(BAITHU).map(([k, x]) => [k, x.ten]), m0)}<p class="ket" id="danthu">${nhac(m0)}</p>${oChu('cu', 'Gọi cách cũ là', b.cu)}${oChu('moi', 'Gọi cách mới là', b.moi)}${oSo('soCap', 'Số cặp dòng', '5', 1, 0)}<p class="nho">5 cặp là 10 dòng, ít hơn thì khó kết luận. ${n ? `Vụ này đang có ${n} dòng, thiếu bao nhiêu máy thêm cho đủ.` : 'Vụ này chưa có dòng nào, máy sẽ thêm cho đủ.'}</p>`,
+        async r => {
+          const x = BAITHU[r.bai], k = Math.round(T.so(r.soCap) || 0), cu = r.cu.trim(), moi = r.moi.trim();
+          if (!cu || !moi || cu === moi) return bao('Hai cách cần có tên khác nhau'); if (k < 2 || k > 30) return bao('Số cặp từ 2 đến 30');
+          let ds = xepDong(v.id); const dinh = ds.slice(0, 2 * k).filter(y => y.nhom && y.nhom !== cu && y.nhom !== moi || y.nhom && v.thu);
+          if (dinh.length && !await hoi(`${dinh.length} dòng đã có nhóm thử trước đó. Chia lại từ đầu?`, 'Chia lại')) return;
+          for (const y of v.thu ? ds.filter(y => y.nhom === v.thu.cu || y.nhom === v.thu.moi) : []) await Kho.ghi('dong', { ...y, nhom: '' }, cd.nguoi);
+          let so = Math.max(0, ...ds.map(y => parseInt(y.ten) || 0)); const mau = ds.at(-1) || {};
+          for (let i = ds.length; i < 2 * k; i++) await Kho.ghi('dong', { ...mau, id: undefined, mau: v.mau, ghiChu: '', nhom: '', ten: String(++so), vuId: v.id }, cd.nguoi);
+          await napLai(); ds = xepDong(v.id);
+          for (const c of PhanTich.chiaThu(ds, k)) await Kho.ghi('dong', { ...ds.find(y => y.id === c.id), nhom: c.moi ? moi : cu, ...(x.gt ? { [x.truong]: x.gt[c.moi ? 1 : 0] } : {}) }, cd.nguoi);
+          await Kho.ghi('vu', { ...con('vu').find(y => y.id === v.id), thu: { ma: r.bai, cu, moi, dan: x.dan, truong: x.truong || '', luc: T.homNay() } }, cd.nguoi);
+          await xongGhi('Đã chia ' + 2 * k + ' dòng'); LAM.xemThu();
+        }, { nut: 'Chia dòng', hoiBo: 'Thôi, không làm thử?' });
+      $('#bai').addEventListener('change', e => { const x = BAITHU[e.target.value]; $('#danthu').innerHTML = nhac(e.target.value); $('#cu').value = x.cu; $('#moi').value = x.moi; });
+    },
+    xemThu() {
+      const v = vuNay(), q = v && PhanTich.xetThu(d, v); if (!q) return;
+      moTo('Cách chia dòng', `<p>${s(q.dan || '')}</p><ul class="chiadong">${xepDong(v.id).filter(x => x.nhom === q.cu || x.nhom === q.moi).map(x => `<li class="${x.nhom === q.moi ? 'moi' : ''}"><b>Dòng ${s(x.ten)}</b><span>${s(x.nhom)}</span></li>`).join('')}</ul><div class="rutra"><h3>Để so cho đúng</h3><p>Cắm cây que có buộc dây ở dòng làm mới cho khỏi lộn.</p><p>Tưới, đậy, mở áo, hái cùng lúc cho cả hai bên.</p><p>Mỗi lần hái cân riêng từng dòng, ghi vào Hái nấm.</p></div>`, null);
+    },
+    async boThu() {
+      const v = vuNay(); if (!v?.thu || !await hoi('Bỏ bài thử này? Số cân và số đo vẫn còn, chỉ bỏ phần chia nhóm.', 'Bỏ bài thử', true)) return;
+      for (const y of cua('dong', v.id).filter(y => y.nhom === v.thu.cu || y.nhom === v.thu.moi)) await Kho.ghi('dong', { ...y, nhom: '' }, cd.nguoi);
+      await Kho.ghi('vu', { ...v, thu: null }, cd.nguoi); xongGhi('Đã bỏ bài thử');
+    },
+    ngantl(k) { nganTL = k; tim = ''; ve(); },
+    anhthat(k) {
+      const a = anhCua(k); if (!a) return;
+      moTo('Ảnh thật', `${khungAnh(a, 'lon')}<h2>${s(a.ten)}</h2><p>${s(a.chu)}</p><p class="nho">Nơi chụp: ${s(a.noi)}. Người chụp: ${s(a.tg)}. Giấy phép: <a href="${s(VungMinh.giayPhep(a))}" target="_blank" rel="noopener noreferrer">${s(a.g)}</a>. <a href="${s(VungMinh.trang(a))}" target="_blank" rel="noopener noreferrer">Bản gốc trên Wikimedia Commons</a>, ở đây đã thu nhỏ.</p><button type="button" class="nut" data-lam="anhke" data-id="${a.k}">Ảnh kế tiếp</button>`, null);
+    },
+    anhke(k) { const ds = VungMinh.anh, i = ds.findIndex(a => a.k === k); LAM.anhthat(ds[(i + 1) % ds.length].k); },
     moChi(id) {
       const v = vuNay(), x = id ? con('chi').find(y => y.id === id) : { ngay: T.homNay() };
       moTo(id ? 'Sửa khoản chi' : 'Khoản chi mới', `${oChon('khoan', 'Chi cho', ['Meo giống', 'Vôi, phân, vi sinh', 'Công thuê', 'Lưới, dụng cụ', 'Xe chở', 'Khác'], x.khoan)}${oSoTron('tien', 'Số tiền (đồng)', x.tien)}${oNgay('ngay', 'Ngày', x.ngay)}${oDai('ghiChu', 'Ghi chú', x.ghiChu)}`,
@@ -762,6 +838,9 @@ const App = (() => {
     document.addEventListener('change', e => { if (e.target.name === 'cd-nguoi') { cd.nguoi = e.target.value; luuCD(); bao('Máy này ghi tên: ' + cd.nguoi); if (man === 'homnay') giuCuon(ve); } if (e.target.id === 'tepnhap' && e.target.files[0]) nhapTep(e.target.files[0]);
       if (e.target.id === 'mayanh' || e.target.id === 'khoanh') { boDauChup(); nhanAnh(e.target.files); e.target.value = ''; }
       if (e.target.name === 'cd-doc') { cd.docLai = e.target.value === '1'; luuCD(); bao(cd.docLai ? 'Sẽ đọc to lại sau khi nghe' : 'Không đọc to nữa'); } });
+    /* Ảnh thật tải từ Wikimedia: hỏng thì thử lại một lần kiểu thường, vẫn hỏng thì hiện chữ thay ảnh */
+    document.addEventListener('load', e => { if (e.target.matches?.('img[data-that]')) e.target.parentElement.classList.add('xong'); }, true);
+    document.addEventListener('error', e => { const o = e.target; if (!o.matches?.('img[data-that]')) return; o.parentElement.classList.add('loi'); }, true);
     document.addEventListener('toggle', e => { const m = e.target.dataset?.muc; if (m) moMuc[e.target.open ? 'add' : 'delete'](m); }, true);
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') { if (!$('#hoi').hidden) $('#hoi [data-v=""]').click(); else if (to) thuDong(); }

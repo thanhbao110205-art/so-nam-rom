@@ -110,6 +110,24 @@ const PhanTich = (() => {
     return { ds, ket };
   }
 
+  /* LÀM THỬ: hai dòng kề nhau là một cặp, bốc thăm dòng nào làm cách mới.
+     Làm vậy thì chỗ đất tốt, chỗ đất xấu chia đều cho cả hai cách. */
+  function chiaThu(dongs, soCap, ngau = Math.random) {
+    const ra = [];
+    for (let i = 0; i < soCap && 2 * i + 1 < dongs.length; i++) { const m = ngau() < 0.5; ra.push({ id: dongs[2 * i].id, moi: m }, { id: dongs[2 * i + 1].id, moi: !m }); }
+    return ra;
+  }
+  /* Xem bài thử của vụ tới đâu: mấy dòng mỗi bên, mấy dòng đã cân riêng, hai bên còn khác nhau ở điểm nào ngoài điều đang thử */
+  const KHACNHAU = { noiRom: 'nơi mua rơm', meo: 'nơi mua meo', soMeo: 'số bịch meo', viTriMeo: 'chỗ rải meo', luoi: 'lưới', viSinh: 'vi sinh, phụ gia' };
+  function xetThu(d, vu) {
+    const q = vu.thu; if (!q || !q.cu || !q.moi) return null;
+    const lo = Object.fromEntries((d.rom || []).map(r => [r.id, r])), tat = (d.dong || []).filter(x => !x.xoa && x.vuId === vu.id && (x.nhom === q.cu || x.nhom === q.moi)).map(x => ({ ...x, noiRom: lo[x.romId]?.noi || '' }));
+    const nhom = t => tat.filter(x => x.nhom === t), a = nhom(q.cu), b = nhom(q.moi), co = nangSuatDong(d, vu.id).filter(x => x.nhom === q.cu || x.nhom === q.moi), idCan = new Set(co.map(x => x.id));
+    const dem = (ds, k) => ds.reduce((m, x) => { const g = String(x[k] ?? '').trim(); m[g] = (m[g] || 0) + 1; return m; }, {});
+    const khac = !a.length || !b.length ? [] : Object.keys(KHACNHAU).filter(k => k !== q.truong && !(q.ma === 'meo' && k === 'soMeo')).filter(k => { const p = dem(a, k), r = dem(b, k); return [...new Set([...Object.keys(p), ...Object.keys(r)])].some(g => Math.abs((p[g] || 0) / a.length - (r[g] || 0) / b.length) >= 0.4); }).map(k => KHACNHAU[k]);
+    return { ...q, a, b, canA: a.filter(x => idCan.has(x.id)).length, canB: b.filter(x => idCan.has(x.id)).length, khac, ...soSanh(co, 'nhom') };
+  }
+
   /* CẢNH BÁO: ghép ngày của vụ, số đo gần nhất và dự báo thời tiết thành việc cần làm.
      muc: 'gap' làm ngay, 'nhac' việc nên làm, 'biet' thông tin */
   function canhBao({ vu, homNay, nhatky = [], troi = null, sapMua: dotMua = null, ng = NGUONG, tenDong = () => '' }) {
@@ -244,6 +262,6 @@ const PhanTich = (() => {
     });
   }
 
-  return { THONGSO, moiTruong, quanHe, troiVaMo, doanMo, moVaNangSuat, truocBenh, DUCAP, NGUONG, MOC, GIAIDOAN, giaiDoan, trungBinh, kgRomDong, tongKet, nangSuatDong, mayRui, soSanh, canhBao };
+  return { THONGSO, moiTruong, quanHe, troiVaMo, doanMo, moVaNangSuat, truocBenh, DUCAP, NGUONG, MOC, GIAIDOAN, giaiDoan, trungBinh, kgRomDong, tongKet, nangSuatDong, mayRui, soSanh, chiaThu, xetThu, canhBao };
 })();
 if (typeof module !== 'undefined') module.exports = PhanTich;

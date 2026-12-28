@@ -78,5 +78,11 @@ const HinhVe = (() => {
 
   const HINH = { dong2: 'M6 6l12 12M18 6L6 18', tailai: 'M20 11.500A8 8 0 1 0 18 17M20 5v6.500h-6.500' };
   const icon = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${HINH[k]}"/></svg>`;
-  return { bauTroi, dongNam, bieuDoMo, thanh, chamNhom, tanXa, icon };
+  /* Giá qua các lần báo ghi: mỗi hàng một khoảng giá, nghìn đồng một kg */
+  function khoangGia(ds) {
+    const max = Math.ceil(Math.max(...ds.map(x => x.b)) / 20) * 20, p = v => (v / max * 100).toFixed(1);
+    return `<div class="giabao">${ds.map(x => `<div><span class="ten"><b>${T.sach(x.t)}</b>${T.sach(x.noi)}</span><span class="duong"><i class="${x.cho ? 'cho' : ''}" style="left:${p(x.a)}%;width:${Math.max(2.5, (x.b - x.a) / max * 100).toFixed(1)}%"></i></span><span class="so">${x.a === x.b ? x.a : x.a + '–' + x.b}</span></div>`).join('')}</div>`;
+  }
+
+  return { khoangGia, bauTroi, dongNam, bieuDoMo, thanh, chamNhom, tanXa, icon };
 })();

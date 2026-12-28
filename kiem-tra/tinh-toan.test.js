@@ -53,3 +53,38 @@ test('Sắp mưa lớn thì không vừa bảo hoãn tưới vừa bảo tưới
   const ds = nhac([{ am: 'khô' }], { troi }); assert.ok(co(ds, 'hoãn tưới')); assert.equal(co(ds, 'Tưới nhẹ'), undefined);
   assert.ok(co(nhac([{ am: 'khô' }]), 'Tưới nhẹ'), 'trời không mưa thì vẫn nhắc tưới');
 });
+
+
+/* LÀM THỬ */
+test('Chia dòng làm thử: mỗi cặp kề nhau có đúng một dòng cũ, một dòng mới', () => {
+  const ds = Array.from({ length: 11 }, (_, i) => ({ id: 'd' + i })); let k = 0;
+  const c = PhanTich.chiaThu(ds, 5, () => [0.1, 0.9][k++ % 2]);
+  assert.equal(c.length, 10); for (let i = 0; i < 10; i += 2) assert.notEqual(c[i].moi, c[i + 1].moi);
+  assert.equal(PhanTich.chiaThu(ds.slice(0, 3), 5).length, 2);
+});
+const boThu = (cu, moi, them = () => ({})) => {
+  const dong = [...cu.map(() => 'Cũ'), ...moi.map(() => 'Mới')].map((nhom, i) => ({ id: 'd' + i, vuId: 'v', ten: String(i + 1), soCuon: '10', romId: 'r', nhom, luoi: 'Có lưới', ...them(nhom, i) }));
+  return { rom: [{ id: 'r', noi: 'A', soCuon: '100', kgCuon: '20' }, { id: 'r2', noi: 'B', soCuon: '100', kgCuon: '20' }], dong, hai: [...cu, ...moi].flatMap((kg, i) => kg === null ? [] : [{ id: 'h' + i, vuId: 'v', dongId: 'd' + i, kg: String(kg) }]) };
+};
+test('Bài thử: đủ 5 cặp và chênh rõ thì kết luận, chưa đủ thì nói chưa đủ', () => {
+  const vu = { id: 'v', thu: { cu: 'Cũ', moi: 'Mới', ma: 'khac' } };
+  const a = PhanTich.xetThu(boThu([10, 11, 10, 12, 11], [16, 17, 15, 18, 16]), vu);
+  assert.equal(a.ket.muc, 'ro'); assert.match(a.ket.chu, /"Mới" hơn "Cũ"/); assert.equal(a.canA + a.canB, 10); assert.deepEqual(a.khac, []);
+  const b = PhanTich.xetThu(boThu([10, null, null, 12, null], [16, 17, null, null, null]), vu); assert.equal(b.ket.muc, 'thieu'); assert.equal(b.canA, 2);
+  assert.equal(PhanTich.xetThu(boThu([10], [11]), { id: 'v' }), null);
+});
+test('Bài thử: hai bên khác nơi mua rơm thì báo, còn điều đang thử thì không báo', () => {
+  const kho = boThu([10, 11, 10, 12, 11], [16, 17, 15, 18, 16], n => ({ romId: n === 'Mới' ? 'r2' : 'r', luoi: n === 'Mới' ? 'Có lưới' : 'Không lưới' }));
+  assert.deepEqual(PhanTich.xetThu(kho, { id: 'v', thu: { cu: 'Cũ', moi: 'Mới', ma: 'luoi', truong: 'luoi' } }).khac, ['nơi mua rơm']);
+});
+
+/* TÀI LIỆU VÙNG MÌNH */
+test('Tài liệu: mục nào cũng có nguồn https, ảnh nào cũng có người chụp và giấy phép', () => {
+  const V = require('../js/vung.js');
+  for (const o of [...V.buoc.flatMap(b => b.y), ...V.tin]) { assert.match(o.u, /^https:\/\//); assert.ok(o.s); }
+  for (const b of V.buoc) if (b.anh) assert.ok(V.anh.some(a => a.k === b.anh), b.k);
+  for (const a of V.anh) { assert.ok(a.tg && a.g && a.chu, a.k); assert.ok(require('node:fs').statSync(require('node:path').join(__dirname, '..', V.src(a))).size > 5000, a.k); assert.match(V.giayPhep(a), /^https:\/\/(creativecommons|commons\.wikimedia)\.org\//); }
+  const sw = require('node:fs').readFileSync(require('node:path').join(__dirname, '../sw.js'), 'utf8');
+  for (const a of V.anh) assert.ok(sw.includes(`'${a.k}'`), 'sw.js thiếu ảnh ' + a.k);
+  assert.equal(new Set(V.anh.map(a => a.k)).size, V.anh.length);
+});

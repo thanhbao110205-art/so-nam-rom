@@ -64,6 +64,14 @@ Từ đã dạy nằm riêng trong từng điện thoại.
 
 Trong **Ghi số**, mở phần **Đo thêm** để ghi nhiệt độ và độ ẩm ngoài trời, nhiệt giữa đống ủ, pH và độ mặn nước. Có dụng cụ gì thì ghi cái đó. Đặt nhiệt kế trong bóng mát, cao ngang ngực, đo cùng lúc với đo mô. Có từ 8 lần đo cùng buổi trở lên thì mục **Tổng kết** mới tính được trời nóng thêm 1 độ thì mô nóng thêm bao nhiêu.
 
+### Làm thử hai cách
+
+Mở **Vụ này**, phần **Làm thử hai cách**, bấm **Bắt đầu làm thử**. Chọn điều muốn thử, máy ghép các dòng nằm cạnh nhau thành từng cặp rồi chọn ngẫu nhiên dòng nào làm cách mới. Mọi thứ khác giữ giống nhau, và mỗi lần hái phải cân riêng từng dòng. Có từ 5 cặp thì kết quả mới đáng tin.
+
+### Tài liệu
+
+Có bốn ngăn: **Kinh nghiệm** theo từng bước, **Ảnh thật**, **Nghiên cứu**, **Tin và giá**. Ô tìm sẽ tìm trong cả bốn ngăn. Tin và giá không tự cập nhật, có ghi ngày xem.
+
 ## Xem và phân tích số liệu
 
 - Mỗi loại số liệu là một trang trong Google Sheet: `vu`, `rom`, `dong`, `nhatky`, `hai`, `chi`, `anh`. Lọc, vẽ biểu đồ, tải Excel như bình thường.
@@ -75,7 +83,8 @@ Trong **Ghi số**, mở phần **Đo thêm** để ghi nhiệt độ và độ 
 - Ngưỡng cảnh báo và phép tính: `js/phan-tich.js`
 - Cách hiểu câu nói: `js/loi-noi.js`
 - Bảng từ hay nghe sai theo giọng miền Nam: `js/tu-mien-nam.js`
-- Tài liệu: `js/thu-vien.js`
+- Tài liệu: nghiên cứu ở `js/thu-vien.js`; kinh nghiệm, tin, giá và lời chú ảnh ở `js/vung.js`
+- Ảnh thật: thư mục `anh/`, lấy từ Wikimedia Commons và đã thu nhỏ. Tên người chụp, giấy phép, đường dẫn bản gốc ghi trong `js/vung.js`. Thêm ảnh thì thêm cả tên vào dòng `ANH` trong `sw.js`.
 - Màu và cỡ chữ: `css/giao-dien.css`
 - Hình icon: `js/hinh-mau.js`, mỗi hình một dòng, vẽ trong khung 48 x 48
 - Sửa xong nhớ tăng số ở dòng `BAN` trong `sw.js`, nếu không điện thoại vẫn mở bản cũ.

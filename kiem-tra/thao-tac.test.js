@@ -249,3 +249,22 @@ test('Mở vụ mới khi đang xem số mẫu: số đo thật không được 
   await p.evaluate(async () => { const v = (await Kho.tatCa('vu'))[0]; await Kho.ghi('vu', { ...v, mau: true }, ''); }); await taiLai(); await batDauNoi(); await noi('hôm nay ủ rơm, ngoài trời 32 độ'); await luu();
   const m = (await vuDS()).find(x => x.uBatDau), nk = await con('nhatky'); assert.ok(!m.mau); assert.equal(nk.length, 1); assert.equal(nk[0].vuId, m.id); assert.match(await p.textContent('#man'), /Ngoài trời/i);
 });
+
+test('Làm thử: chia 5 cặp, thiếu dòng thì thêm, mỗi cặp một cũ một mới, bỏ được', async () => {
+  await p.click('[data-man=vu]'); await p.evaluate(() => App.LAM.lamThu('luoi')); await p.click('#to button[type=submit]'); await p.waitForSelector('.chiadong');
+  const ds = (await con('dong')).sort((a, b) => a.ten - b.ten); assert.equal(ds.length, 10);
+  for (let i = 0; i < 10; i += 2) assert.deepEqual([ds[i].nhom, ds[i + 1].nhom].sort(), ['Có lưới', 'Không lưới']);
+  assert.ok(ds.every(x => x.luoi === x.nhom)); assert.equal((await con('vu'))[0].thu.ma, 'luoi');
+  await p.evaluate(() => { App.LAM.dongto(); App.LAM.boThu(); }); await p.click('#hoi [data-v="1"]'); await p.evaluate(() => new Promise(r => setTimeout(r, 200)));
+  assert.ok((await con('dong')).every(x => !x.nhom)); assert.ok(!(await con('vu'))[0].thu);
+});
+test('Làm thử: hai cách trùng tên thì chặn', async () => {
+  await p.evaluate(() => App.LAM.lamThu('khac')); await p.fill('#moi', 'Cách cũ'); await p.click('#to button[type=submit]');
+  assert.match(await p.textContent('#bao'), /tên khác nhau/); assert.ok((await con('dong')).every(x => !x.nhom));
+});
+test('Tài liệu: bốn ngăn mở được, tìm một từ ra cả kinh nghiệm lẫn nghiên cứu', async () => {
+  await p.click('[data-man=tailieu]'); assert.match(await p.textContent('#dsbai'), /Rút ra/);
+  await p.click('[data-lam=ngantl][data-id=anh]'); assert.match(await p.textContent('#dsbai'), /Bịch meo giống nấm rơm/);
+  await p.click('[data-lam=ngantl][data-id=tin]'); assert.match(await p.textContent('#dsbai'), /Giá nấm rơm báo đã ghi/);
+  await p.fill('#tim', 'meo'); const t = await p.textContent('#dsbai'); assert.match(t, /Kinh nghiệm/); assert.match(t, /Nghiên cứu/);
+});
