@@ -376,16 +376,19 @@ const App = (() => {
           /* 2. Số đo và nấm hái, gom theo từng dòng */
           const nhom = {}; for (const x of ds) (nhom[x.dong] ||= []).push(x); if (!ds.length && !vs.length) nhom[''] = [];
           const nhat = Object.keys(nhom).find(dg => !nhom[dg].length || nhom[dg].some(x => x.k !== 'hai')); let ghiCau = nhat === undefined && cau ? 'Đã nói: ' + cau : ''; // câu nói đi theo dòng có số đo; chỉ có hái thì nằm ở ghi chú của lần hái
+          /* Vừa mở vụ mới thì số đo thường vẫn của nền đang chạy. Nhưng vụ cũ là số mẫu, đã kết thúc, hoặc số đo là nhiệt đống ủ, thì vào vụ mới */
+          const vuCua = (dg, xs) => vuMoi && v && !dg && (v.mau || v.ketThuc || (xs.length && xs.every(x => x.k === 'nhietU'))) ? vuMoi : vuGhi, veCu = new Set();
           for (const [dg, xs] of Object.entries(nhom)) {
+            const vuDo = vuCua(dg, xs); if (vuMoi && vuDo !== vuMoi) xs.forEach(x => veCu.add(x));
             const dongId = dg ? idDong[dg] : '', nk = {}; for (const x of xs) if (x.k !== 'hai') nk[x.k] = SO[x.k] ? String(T.so(x.v)) : x.v;
-            const gia = cua('hai', vuGhi.id).at(-1)?.gia || '';
-            if (Object.keys(nk).length || dg === nhat) { const c = banCu(vuGhi.id, ngay, dongId); await ghiLai('nhatky', { ...(c || { vuId: vuGhi.id, dongId, ngay }), ...nk, ...(dg === nhat && cau ? { cauNoi: [c?.cauNoi, cau].filter(Boolean).join('. ') } : {}) }, c); }
-            for (const x of xs) if (x.k === 'hai' && T.so(x.v)) { await ghiLai('hai', { vuId: vuGhi.id, dongId, ngay, kg: String(T.so(x.v)), loai: '', gia: x.gia ? String(x.gia) : gia, ...(ghiCau ? { ghiChu: ghiCau } : {}) }, null); ghiCau = ''; }
+            const gia = cua('hai', vuDo.id).at(-1)?.gia || '';
+            if (Object.keys(nk).length || dg === nhat) { const c = banCu(vuDo.id, ngay, dongId); await ghiLai('nhatky', { ...(c || { vuId: vuDo.id, dongId, ngay }), ...nk, ...(dg === nhat && cau ? { cauNoi: [c?.cauNoi, cau].filter(Boolean).join('. ') } : {}) }, c); }
+            for (const x of xs) if (x.k === 'hai' && T.so(x.v)) { await ghiLai('hai', { vuId: vuDo.id, dongId, ngay, kg: String(T.so(x.v)), loai: '', gia: x.gia ? String(x.gia) : gia, ...(ghiCau ? { ghiChu: ghiCau } : {}) }, null); ghiCau = ''; }
           }
           const hoc = to.mayNghe ? TuMienNam.hoc(to.mayNghe, cau) : [], tuCu = cd.tuRieng; if (hoc.length) nhoTu(hoc);
           if (vuMoi && v) vuXem = vuMoi.id;
           dongTo(); await napLai(); ve(); dongBo(true);
-          const ke = [...vs.map(x => [HVIEC(x), docViec(x)]), ...ds.map(x => [HMON(x), docMon(x)]), ...hoc.map(([a, b]) => ['mic', `Nhớ rồi: nghe “${a}” hiểu là “${b}”`])], so = ds.length + vs.length;
+          const ke = [...vs.map(x => [HVIEC(x), docViec(x)]), ...ds.map(x => [HMON(x), docMon(x) + (veCu.has(x) ? ', ' + v.ten : '')]), ...hoc.map(([a, b]) => ['mic', `Nhớ rồi: nghe “${a}” hiểu là “${b}”`])], so = ds.length + vs.length;
           xongRo(so ? `Đã lưu ${so} món` : 'Đã lưu lời nói', ke, async () => { for (const [b, id, c] of hoan.reverse()) if (c) await Kho.ghi(b, c, c.nguoi); else await Kho.xoa(b, id, cd.nguoi); if (vuMoi && v) vuXem = v.id; if (hoc.length) { cd.tuRieng = tuCu; luuCD(); } await napLai(); ve(); bao('Đã bỏ lần ghi vừa rồi'); dongBo(true); });
         }, { nut: 'OK, lưu', ngheXong: () => { $('#hieu').scrollIntoView?.({ block: 'center', behavior: 'smooth' }); const c = [...[...viec.values()].filter(x => !x.bo).map(docViec), ...[...mon.values()].filter(x => !x.bo).map(docMon)]; docTo2(c.length ? c.join('. ').replace(/(\d),(\d)/g, '$1 phẩy $2') + '. Đúng thì bấm OK.' : ''); } });
 

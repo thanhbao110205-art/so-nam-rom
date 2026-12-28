@@ -242,3 +242,10 @@ test('Việc kế tiếp trên màn hình đầu: bấm rồi OK là ghi ngày',
 test('Ghi số: phần Đo thêm lưu và mở lại đúng', async () => {
   await moGhi(); await p.fill('#ngoaiSang', '27,5'); await p.fill('#phRom', '7'); await luu(); const [n] = await con('nhatky'); assert.deepEqual([n.ngoaiSang, n.phRom], ['27.5', '7']); await moGhi(); assert.equal(await p.inputValue('#ngoaiSang'), '27,5');
 });
+test('Mở vụ mới kèm số đo: nền đang chạy giữ số đo của nó và máy nói rõ vụ nào', async () => {
+  await batDauNoi(); await noi('hôm nay ủ rơm, ngoài trời 32 độ'); await luu(); const v = await vuDS(), nk = await con('nhatky'), cu = v.find(x => !x.uBatDau); assert.equal(nk[0].vuId, cu.id); assert.ok((await p.textContent('#hoi')).includes('32 độ, ' + cu.ten));
+});
+test('Mở vụ mới khi đang xem số mẫu: số đo thật không được lẫn vào vụ mẫu', async () => {
+  await p.evaluate(async () => { const v = (await Kho.tatCa('vu'))[0]; await Kho.ghi('vu', { ...v, mau: true }, ''); }); await taiLai(); await batDauNoi(); await noi('hôm nay ủ rơm, ngoài trời 32 độ'); await luu();
+  const m = (await vuDS()).find(x => x.uBatDau), nk = await con('nhatky'); assert.ok(!m.mau); assert.equal(nk.length, 1); assert.equal(nk[0].vuId, m.id); assert.match(await p.textContent('#man'), /Ngoài trời/i);
+});
