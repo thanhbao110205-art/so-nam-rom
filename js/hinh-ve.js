@@ -66,7 +66,17 @@ const HinhVe = (() => {
     return `<div class="nhom">${ds.map(d => `<div class="hang"><span class="ten">${T.sach(d.ten)}</span><span class="duong">${d.v.map(v => `<i style="left:${p(v)}%" title="${T.viet(v)} kg"></i>`).join('')}<b style="left:${p(d.tb)}%"></b></span><span class="so">trung bình ${T.viet(d.tb)}, ${d.n} dòng</span></div>`).join('')}<div class="nho truc"><span>${lo}</span><span>kg nấm trên 100 kg rơm</span><span>${hi}</span></div></div>`;
   }
 
+  /* Biểu đồ chấm: mỗi chấm là một cặp số đo. qh là đường kẻ qua các chấm (nếu có) */
+  function tanXa(cap, { tx, ty, qh, dai }) {
+    const W = 360, H = 236, L = 40, R = 14, Tt = 26, B = 44, xs = cap.map(p => p.x), ys = cap.map(p => p.y);
+    const kh = v => { let lo = Math.floor(Math.min(...v)), hi = Math.ceil(Math.max(...v)); if (hi - lo < 3) { lo--; hi++; } const b = [1, 2, 5, 10, 20].find(k => (hi - lo) / k <= 5) || 50; return [Math.floor(lo / b) * b, Math.ceil(hi / b) * b, b]; };
+    const [x0, x1, bx] = kh(xs), [y0, y1, by] = kh(ys), x = v => L + (v - x0) / (x1 - x0) * (W - L - R), y = v => Tt + (y1 - v) / (y1 - y0) * (H - Tt - B), day = (a, b, k) => { const r = []; for (let i = a; i <= b + 1e-9; i += k) r.push(i); return r; };
+    const nen = dai && dai[1] > x0 && dai[0] < x1 ? `<rect x="${x(Math.max(x0, dai[0]))}" y="${Tt}" width="${x(Math.min(x1, dai[1])) - x(Math.max(x0, dai[0]))}" height="${H - Tt - B}" fill="#dcebd3"/>` : '';
+    let duong = ''; if (qh) { const a = Math.min(...xs), b = Math.max(...xs), g = v => Math.max(y0, Math.min(y1, qh.cat + qh.doc * v)); duong = `<path d="M${x(a).toFixed(1)} ${y(g(a)).toFixed(1)}L${x(b).toFixed(1)} ${y(g(b)).toFixed(1)}" stroke="#2b211b" stroke-width="2" stroke-dasharray="6 4" fill="none"/>`; }
+    return `<svg class="bieudo" viewBox="0 0 ${W} ${H}" role="img" aria-label="${T.sach(ty)} theo ${T.sach(tx)}">${nen}${day(y0, y1, by).map(v => `<path d="M${L} ${y(v).toFixed(1)}H${W - R}" stroke="#e4ddd3"/><text x="${L - 7}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${T.viet(v)}</text>`).join('')}${day(x0, x1, bx).map(v => `<text x="${x(v).toFixed(1)}" y="${H - B + 18}" text-anchor="middle">${T.viet(v)}</text>`).join('')}${duong}${cap.map(p => `<circle cx="${x(p.x).toFixed(1)}" cy="${y(p.y).toFixed(1)}" r="5" fill="#c2410c" stroke="#fff" stroke-width="1.500"><title>${T.sach(p.chu || '')} ${T.viet(p.x)}; ${T.viet(p.y)}</title></circle>`).join('')}<text x="4" y="14">${T.sach(ty)}</text><text x="${W - R}" y="${H - 6}" text-anchor="end">${T.sach(tx)}</text></svg>`;
+  }
+
   const HINH = { dong2: 'M6 6l12 12M18 6L6 18', tailai: 'M20 11.500A8 8 0 1 0 18 17M20 5v6.500h-6.500' };
   const icon = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${HINH[k]}"/></svg>`;
-  return { bauTroi, dongNam, bieuDoMo, thanh, chamNhom, icon };
+  return { bauTroi, dongNam, bieuDoMo, thanh, chamNhom, tanXa, icon };
 })();

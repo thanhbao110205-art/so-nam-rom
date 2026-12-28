@@ -199,3 +199,46 @@ test('Nói một lần hái duy nhất thì chỉ có lần hái, có giữ câu
   await batDauNoi(); await noi('dòng 2 hái 8 ký'); await luu(); assert.equal((await con('nhatky')).length, 0);
   const h = await con('hai'); assert.equal(h.length, 1); assert.match(h[0].ghiChu, /Đã nói: dòng 2 hái 8 ký/);
 });
+
+/* ---------- Nói việc đã làm ---------- */
+const vuDS = () => con('vu');
+test('Nói "hôm nay ủ gom": hiện đúng mục và ngày, bấm OK mới ghi', async () => {
+  await p.evaluate(async () => { const v = (await Kho.tatCa('vu'))[0]; await Kho.ghi('vu', { ...v, ngayMeo: '' }, ''); }); await taiLai();
+  await batDauNoi(); await noi('hôm nay ủ gom'); assert.equal(await p.inputValue('#cauNoi'), 'hôm nay ủ rơm'); assert.match(await p.textContent('.viecmon'), /Hôm nay là ngàyBắt đầu ủ rơm/); assert.match(await p.textContent('#to button[type=submit]'), /OK, hôm nay bắt đầu ủ rơm/);
+  assert.equal((await vuDS())[0].uBatDau, undefined, 'chưa bấm OK thì chưa ghi'); await luu(); assert.match(await p.textContent('#hoi'), /Bắt đầu ủ rơm, hôm nay/); await p.click('#hoi [data-v=""]');
+  const v = await vuDS(); assert.equal(v.length, 1); assert.equal(v[0].uBatDau, await p.evaluate(() => TienIch.homNay())); assert.equal((await con('nhatky')).length, 0); assert.match(await p.textContent('#man'), /mốc của vụ/);
+});
+test('Vụ cũ đã xuống meo mà nói ủ rơm thì mở vụ mới, lấy lại thì vụ cũ còn nguyên', async () => {
+  await batDauNoi(); await noi('bữa qua ủ rơm'); assert.equal(await p.evaluate(() => document.querySelector('.haivu input[value="1"]').checked), true); await luu();
+  let v = await vuDS(); assert.equal(v.length, 2); assert.equal(v.find(x => x.uBatDau).uBatDau, await homQua()); assert.equal(v.find(x => x.ngayMeo).uBatDau, undefined);
+  await p.click('#hoi [data-v="1"]'); await p.waitForFunction(async () => (await Kho.tatCa('vu')).filter(x => !x.xoa).length === 1); v = await vuDS(); assert.equal(v[0].ten, 'Vụ thật');
+});
+test('Máy đoán sai mục thì đổi được, rồi lưu vào mục đã đổi', async () => {
+  await batDauNoi(); await noi('hôm nay đậy rơm'); await p.selectOption('.viecmon select', { label: 'Thấy nụ lần đầu' }); assert.match(await p.textContent('.viecmon'), /Thấy nụ lần đầu/); await luu(); const [v] = await vuDS(); assert.ok(v.ngayNu); assert.equal(v.ngayAo, undefined);
+});
+test('Nói mua rơm, mua meo thì vào đúng Lô rơm và Chi phí', async () => {
+  await batDauNoi(); await noi('mua 200 cuốn gom ở Long An hết 6 triệu rưỡi, mua mail 2 triệu rưỡi'); await luu();
+  const [r] = await con('rom'), [k] = await con('chi'); assert.deepEqual([r.soCuon, r.gia, r.noi], ['200', '32500', 'Long An']); assert.deepEqual([k.khoan, k.tien], ['Meo giống', '2500000']); assert.equal((await con('nhatky')).length, 0);
+});
+test('Nói số đo ngoài trời kèm việc và nấm hái trong một câu', async () => {
+  await batDauNoi(); await noi('thấy nụ rồi, ngoài trời 32 độ, độ ẩm 75, dòng 2 hái 4 ký'); await luu();
+  const [v] = await vuDS(), nk = await con('nhatky'), h = await con('hai'); assert.ok(v.ngayNu); assert.equal(nk.length, 1); assert.equal(nk[0].ngoaiSang || nk[0].ngoaiChieu, '32'); assert.equal(nk[0].amSang || nk[0].amChieu, '75'); assert.deepEqual([h[0].dong, h[0].kg], ['2', '4']);
+});
+test('Sửa chữ máy nghe sai thì máy nhớ, lần sau tự hiểu, bỏ được trong Cài đặt', async () => {
+  await batDauNoi(); await noi('hôm nay thấy nụ đậy đơm'); await p.click('#nutnoi'); await p.waitForSelector('#nutnoi:not(.dang)'); await p.fill('#cauNoi', 'hôm nay thấy nụ đậy rơm'); await luu(); assert.match(await p.textContent('#hoi'), /nghe “đơm” hiểu là “rơm”/); await p.click('#hoi [data-v=""]');
+  await p.click('[data-lam=noiGhi]'); await noi('bữa qua đậy đơm'); assert.equal(await p.inputValue('#cauNoi'), 'bữa qua đậy rơm'); await luu(); await p.click('#hoi [data-v=""]');
+  await p.click('#nav [data-man=caidat]'); assert.match(await p.textContent('.turieng'), /đơm/); await p.click('.turieng button'); assert.equal(await p.locator('.turieng').count(), 0);
+});
+test('Chưa có vụ nào vẫn nói để bắt đầu được', async () => {
+  await p.evaluate(async () => { for (const v of await Kho.tatCa('vu')) await Kho.xoa('vu', v.id, ''); }); await taiLai(); await batDauNoi(); await noi('hôm nay ủ rơm'); await luu(); const v = await vuDS(); assert.equal(v.length, 1); assert.equal(v[0].ten, 'Vụ 1'); assert.ok(v[0].uBatDau);
+});
+test('Hai việc cùng một mục thì không cho lưu', async () => {
+  await batDauNoi(); await noi('hôm nay thấy nụ, đậy rơm'); await p.selectOption('.viecmon ~ .viecmon select', { label: 'Thấy nụ lần đầu' }); await p.click('#to button[type=submit]'); assert.match(await p.textContent('#bao'), /cùng ghi vào một mục/); assert.equal(await p.evaluate(() => document.querySelector('#to').hidden), false);
+});
+test('Việc kế tiếp trên màn hình đầu: bấm rồi OK là ghi ngày', async () => {
+  await p.evaluate(async () => { const v = (await Kho.tatCa('vu'))[0]; await Kho.ghi('vu', { ...v, ngayMeo: TienIch.congNgay(TienIch.homNay(), -6) }, ''); }); await taiLai();
+  await p.click('.viecnhanh [data-k=ngayAo]'); assert.match(await p.textContent('#to button[type=submit]'), /OK, đã làm/); await luu(); assert.ok((await vuDS())[0].ngayAo); assert.equal(await p.locator('.viecnhanh [data-k=ngayAo]').count(), 0);
+});
+test('Ghi số: phần Đo thêm lưu và mở lại đúng', async () => {
+  await moGhi(); await p.fill('#ngoaiSang', '27,5'); await p.fill('#phRom', '7'); await luu(); const [n] = await con('nhatky'); assert.deepEqual([n.ngoaiSang, n.phRom], ['27.5', '7']); await moGhi(); assert.equal(await p.inputValue('#ngoaiSang'), '27,5');
+});

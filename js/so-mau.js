@@ -7,7 +7,7 @@ const SoMau = {
     const lech = b => (ngau() - 0.5) * 2 * b;
     const them = (b, x) => { d[b].push({ mau: true, nguoi: 'Số mẫu', capNhat: 1, choGui: false, ...x, id: 'mau-' + b + '-' + (x.id || d[b].length) }); return d[b].at(-1).id; };
     const vuMot = (ma, ten, ngayMeo, denNgay, soDong, xong) => {
-      const vuId = them('vu', { id: ma, ten, uBatDau: T.congNgay(ngayMeo, -11), uDao1: T.congNgay(ngayMeo, -8), uDao2: T.congNgay(ngayMeo, -5), uXong: T.congNgay(ngayMeo, -1), ngayMeo, ketThuc: xong ? T.congNgay(ngayMeo, 28) : '', nenDienTich: '500', nenGia: '1500000', nenVoi: '40', nenTruoc: 'Lúa', giaBan: '60000', ghiChu: 'Số giả để xem thử' });
+      const vuId = them('vu', { id: ma, ten, ngayVoi: T.congNgay(ngayMeo, -13), ngayAo: T.congNgay(ngayMeo, 3), ngayNu: xong ? T.congNgay(ngayMeo, 9) : '', uBatDau: T.congNgay(ngayMeo, -11), uDao1: T.congNgay(ngayMeo, -8), uDao2: T.congNgay(ngayMeo, -5), uXong: T.congNgay(ngayMeo, -1), ngayMeo, ketThuc: xong ? T.congNgay(ngayMeo, 28) : '', nenDienTich: '500', nenGia: '1500000', nenVoi: '40', nenTruoc: 'Lúa', giaBan: '60000', ghiChu: 'Số giả để xem thử' });
       const r1 = them('rom', { id: ma + 'r1', vuId, noi: 'Đồng Tháp', loai: 'Cắt máy', tinhTrang: 'Khô', soCuon: '200', kgCuon: '20', gia: '32000', ngay: T.congNgay(ngayMeo, -13) });
       const r2 = them('rom', { id: ma + 'r2', vuId, noi: 'Long An', loai: 'Cắt máy', tinhTrang: 'Dính mưa', soCuon: '150', kgCuon: '19', gia: '29000', ngay: T.congNgay(ngayMeo, -12) });
       const dong = [];
@@ -19,6 +19,14 @@ const SoMau = {
       const phan = { 12: .12, 13: .18, 14: .2, 15: .16, 16: .1, 17: .05, 21: .06, 22: .07, 23: .04, 24: .02 };
       for (const [n, p] of Object.entries(phan)) if (Number(n) <= denNgay) for (const x of dong) them('hai', { vuId, dongId: x.id, ngay: T.congNgay(ngayMeo, Number(n)), loai: 'Búp', kg: String(+(x.he / 100 * 560 * p).toFixed(1)), gia: Number(n) < 18 ? '62000' : '55000' });
       them('chi', { vuId, ngay: ngayMeo, khoan: 'Meo giống', tien: '2500000' }); them('chi', { vuId, ngay: ngayMeo, khoan: 'Công chất dòng', tien: '3000000' }); them('chi', { vuId, ngay: T.congNgay(ngayMeo, -10), khoan: 'Vôi, phân, vi sinh', tien: '600000' });
+      /* Số đo thêm, dùng dãy ngẫu nhiên riêng */
+      let g = 41; const ng2 = () => (g = (g * 1103515245 + 12345) % 2147483648) / 2147483648, l2 = b => (ng2() - 0.5) * 2 * b, mot = x => String(+x.toFixed(1));
+      for (const x of d.nhatky.filter(y => y.vuId === vuId)) {
+        const max = 31.5 + (Number(x.moChieu) - 34) * 0.7 + l2(0.7); Object.assign(x, { ngoaiSang: mot(24.5 + (Number(x.moSang) - 31) * 0.5 + l2(0.8)), ngoaiChieu: mot(max), amSang: String(Math.round(88 + l2(4))), amChieu: String(Math.round(66 + l2(9))) });
+        if (!d.troi.some(t => t.ngay === x.ngay)) them('troi', { id: 'ngay-' + x.ngay, ngay: x.ngay, max: +(max + l2(0.5)).toFixed(1), min: +(23 + l2(1.2)).toFixed(1), am: Math.round(79 + l2(6)), mua: x.mua === 'nhỏ' ? 3 : 0 });
+      }
+      for (const n of [2, 4, 6]) if (n <= denNgay) for (const x of dong) them('nhatky', { vuId, dongId: x.id, ngay: T.congNgay(ngayMeo, n), moChieu: mot(33.2 + (x.he - 6.7) * 1.3 + l2(0.8)) });
+      for (const [n, u] of [[-8, 62], [-5, 68], [-2, 61]]) them('nhatky', { vuId, dongId: '', ngay: T.congNgay(ngayMeo, n), nhietU: String(u), ...(n === -2 ? { phRom: '7.6', phNuoc: '6.8', manNuoc: '0.4' } : {}) });
       return vuId;
     };
     vuMot('v1', 'Vụ mẫu đã xong', T.congNgay(homNay, -52), 99, 12, true);

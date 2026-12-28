@@ -2,23 +2,27 @@
    Số "lúc này" do mô hình thời tiết tính ra, không phải máy đo đặt ở nền nấm. */
 'use strict';
 const ThoiTiet = {
-  async lay(viTri) {
+  /* lui: lấy thêm mấy ngày đã qua, để bù những ngày không mở trang. homNay dạng 2027-01-04 */
+  async lay(viTri, lui = 1, homNay = '') {
     const u = 'https://api.open-meteo.com/v1/forecast?latitude=' + viTri.lat + '&longitude=' + viTri.lon +
       '&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m' +
       '&hourly=temperature_2m,relative_humidity_2m,precipitation,precipitation_probability,weather_code' +
       '&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_gusts_10m_max' +
-      '&timezone=Asia%2FHo_Chi_Minh&forecast_days=7&past_days=1';
+      '&timezone=Asia%2FHo_Chi_Minh&forecast_days=7&past_days=' + Math.max(1, Math.min(92, Math.round(lui) || 1));
     const r = await fetch(u, globalThis.AbortSignal?.timeout ? { signal: AbortSignal.timeout(20000) } : {}); // mạng yếu quá 20 giây thì thôi, lần sau lấy lại
     if (!r.ok) throw new Error(r.status === 429 ? 'Nơi cho số thời tiết đang quá tải' : 'Nơi cho số thời tiết báo lỗi ' + r.status);
-    return this.gon(await r.json());
+    return this.gon(await r.json(), homNay);
   },
   /* Chỉ giữ phần cần dùng: bảy ngày, và từng giờ của hôm nay, ngày mai, ngày mốt */
-  gon(j) {
-    const d = j.daily, h = j.hourly, c = j.current;
-    const tu = Math.max(0, h ? h.time.indexOf(d.time[1] + 'T00:00') : 0), cat = a => (a || []).slice(tu, tu + 72);
+  gon(j, homNay = '') {
+    const d = j.daily, h = j.hourly, c = j.current, i0 = Math.max(0, d.time.indexOf(homNay) < 0 ? 0 : d.time.indexOf(homNay) - 1), hn = d.time[i0 + 1];
+    const tu = Math.max(0, h ? h.time.indexOf(hn + 'T00:00') : 0), cat = a => (a || []).slice(tu, tu + 72), tuQua = a => (a || []).slice(i0);
+    /* Độ ẩm trung bình của từng ngày, tính từ số từng giờ */
+    const am = {}; if (h) h.time.forEach((t, i) => { const v = h.relative_humidity_2m?.[i]; if (v !== null && v !== undefined) (am[t.slice(0, 10)] ||= []).push(v); });
+    const lichSu = d.time.map((ngay, i) => ({ ngay, max: d.temperature_2m_max?.[i] ?? null, min: d.temperature_2m_min?.[i] ?? null, mua: d.precipitation_sum?.[i] ?? null, am: am[ngay] ? Math.round(am[ngay].reduce((a, b) => a + b, 0) / am[ngay].length) : null })).slice(0, i0 + 2);
     return {
-      ngay: d.time, max: d.temperature_2m_max, min: d.temperature_2m_min, mua: d.precipitation_sum,
-      xs: d.precipitation_probability_max, gio: d.wind_gusts_10m_max,
+      lichSu, ngay: tuQua(d.time), max: tuQua(d.temperature_2m_max), min: tuQua(d.temperature_2m_min), mua: tuQua(d.precipitation_sum),
+      xs: tuQua(d.precipitation_probability_max), gio: tuQua(d.wind_gusts_10m_max),
       nay: c ? { t: c.temperature_2m, am: c.relative_humidity_2m, mua: c.precipitation, gio: c.wind_speed_10m, ma: c.weather_code } : null,
       gio24: h ? { t: cat(h.time), nhiet: cat(h.temperature_2m), am: cat(h.relative_humidity_2m), mua: cat(h.precipitation), xs: cat(h.precipitation_probability), ma: cat(h.weather_code) } : null,
       luc: Date.now(),

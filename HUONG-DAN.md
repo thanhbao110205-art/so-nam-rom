@@ -45,10 +45,24 @@ Trên iPhone, ứng dụng ở màn hình chính có bộ nhớ riêng với Saf
 
 1. Bấm **Nói để ghi** rồi kể như thường ngày: "Mô sáng 33, tưới 2 thùng, dòng 3 mô 41, dòng 5 hái 7 ký". Ngừng nghĩ vài giây vẫn được.
 2. Nói xong thì bấm **Nói xong**, xem các món máy hiểu, sửa bằng nút cộng trừ, món nào sai hẳn thì bấm **Bỏ**.
-3. Bấm **Đúng rồi, lưu**. Máy hiện lại những món đã lưu. Lỡ lưu sai thì bấm **Lưu nhầm, lấy lại** ngay ở đó.
-4. Thấy gì lạ thì bấm **Chụp ảnh**. Chụp xong là ảnh đã vào sổ, phần mô tả bỏ trống cũng được.
+3. Kể việc đã làm cũng được: "Hôm nay ủ rơm", "Bữa qua xuống meo", "Mua 200 cuộn rơm hết 6 triệu rưỡi". Máy hiện một thẻ vàng ghi rõ mục nào, ngày nào. Đúng thì bấm **OK**, sai thì chọn lại ở ô **Đổi mục khác**. Chưa bấm OK thì chưa ghi gì.
+4. Bấm nút **OK** ở cuối để lưu. Máy hiện lại những món đã lưu. Lỡ lưu sai thì bấm **Lưu nhầm, lấy lại** ngay ở đó.
+5. Thấy gì lạ thì bấm **Chụp ảnh**. Chụp xong là ảnh đã vào sổ, phần mô tả bỏ trống cũng được.
 
 Lần đầu điện thoại sẽ hỏi quyền dùng micro, chọn **Cho phép**.
+
+### Dạy máy một từ
+
+Máy biết sẵn nhiều chữ hay bị nghe sai theo giọng miền Nam: gom là rơm, mail là meo, gạ là rạ, chấu là trấu, vòng 3 là dòng 3. Gặp chữ khác thì có hai cách:
+
+- Sửa chữ đó ngay trong ô nghe được rồi lưu. Máy tự nhớ, lần sau tự hiểu.
+- Vào **Cài đặt**, mục **Từ máy hay nghe sai**, bấm **Dạy máy một từ**. Bỏ một từ cũng ở đây.
+
+Từ đã dạy nằm riêng trong từng điện thoại.
+
+### Đo thêm ngoài trời
+
+Trong **Ghi số**, mở phần **Đo thêm** để ghi nhiệt độ và độ ẩm ngoài trời, nhiệt giữa đống ủ, pH và độ mặn nước. Có dụng cụ gì thì ghi cái đó. Đặt nhiệt kế trong bóng mát, cao ngang ngực, đo cùng lúc với đo mô. Có từ 8 lần đo cùng buổi trở lên thì mục **Tổng kết** mới tính được trời nóng thêm 1 độ thì mô nóng thêm bao nhiêu.
 
 ## Xem và phân tích số liệu
 
@@ -60,11 +74,12 @@ Lần đầu điện thoại sẽ hỏi quyền dùng micro, chọn **Cho phép*
 
 - Ngưỡng cảnh báo và phép tính: `js/phan-tich.js`
 - Cách hiểu câu nói: `js/loi-noi.js`
+- Bảng từ hay nghe sai theo giọng miền Nam: `js/tu-mien-nam.js`
 - Tài liệu: `js/thu-vien.js`
 - Màu và cỡ chữ: `css/giao-dien.css`
 - Hình icon: `js/hinh-mau.js`, mỗi hình một dòng, vẽ trong khung 48 x 48
 - Sửa xong nhớ tăng số ở dòng `BAN` trong `sw.js`, nếu không điện thoại vẫn mở bản cũ.
-- Trước khi đưa lên, chạy kiểm tra trên máy tính có cài Node.js: `node --test kiem-tra/tinh-toan.test.js`. Có dòng `not ok` thì chưa đưa lên. Tệp `kiem-tra/thao-tac.test.js` kiểm tra thao tác bấm, cần cài thêm Playwright.
+- Trước khi đưa lên, chạy kiểm tra trên máy tính có cài Node.js: `node --test kiem-tra/tinh-toan.test.js kiem-tra/noi-nhieu-dong.test.js kiem-tra/tu-mien-nam.test.js`. Có dòng `not ok` thì chưa đưa lên. Tệp `kiem-tra/thao-tac.test.js` kiểm tra thao tác bấm, cần cài thêm Playwright.
 
 ## Giới hạn cần biết
 

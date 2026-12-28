@@ -5,10 +5,10 @@
 const MA_NHA = 'DOI-MA-NAY';   // Đổi thành mã riêng của nhà bạn, ít nhất 10 ký tự. Không đưa mã này lên GitHub.
 
 const COT = {
-  vu: ['ten', 'uBatDau', 'uDao1', 'uDao2', 'uXong', 'ngayMeo', 'ketThuc', 'nenDienTich', 'nenGia', 'nenVoi', 'nenTruoc', 'giaBan', 'ghiChu'],
+  vu: ['ten', 'ngayVoi', 'uBatDau', 'uDao1', 'uDao2', 'uXong', 'ngayMeo', 'ngayAo', 'ngayNu', 'ketThuc', 'nenDienTich', 'nenGia', 'nenVoi', 'nenTruoc', 'giaBan', 'ghiChu'],
   rom: ['vuId', 'noi', 'loai', 'tinhTrang', 'soCuon', 'kgCuon', 'gia', 'ngay', 'ghiChu'],
   dong: ['vuId', 'ten', 'soCuon', 'dai', 'meo', 'soMeo', 'viTriMeo', 'luoi', 'viSinh', 'nhom', 'romId', 'ghiChu'],
-  nhatky: ['vuId', 'dongId', 'ngay', 'moSang', 'moChieu', 'am', 'tuoi', 'mua', 'laThuong', 'ghiChu', 'cauNoi'],
+  nhatky: ['vuId', 'dongId', 'ngay', 'moSang', 'moChieu', 'am', 'tuoi', 'mua', 'laThuong', 'ngoaiSang', 'ngoaiChieu', 'amSang', 'amChieu', 'nhietU', 'phRom', 'phNuoc', 'manNuoc', 'ghiChu', 'cauNoi'],
   hai: ['vuId', 'dongId', 'ngay', 'loai', 'kg', 'gia', 'ghiChu'],
   chi: ['vuId', 'ngay', 'khoan', 'tien', 'ghiChu'],
   anh: ['vuId', 'dongId', 'ngay', 'ghiChu', 'link'],

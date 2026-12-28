@@ -41,8 +41,8 @@ nghe('tới 2 thùng', [{ dong: '', tuoi: 2 }]);
 nghe('được 5 kí', [{ dong: '', hai: 5 }]);
 nghe('dòng 2 41 độ', [{ dong: '2', moSang: 41 }]);
 // Không được hiểu bậy
-nghe('đống ủ nóng 65 độ', []);
-nghe('ngoài trời 35 độ, mô 33', [{ dong: '', moSang: 33 }]);
+nghe('đống ủ nóng 65 độ', [{ dong: '', nhietU: 65 }]);
+nghe('ngoài trời 35 độ, mô 33', [{ dong: '', ngoaiSang: 35, moSang: 33 }]);
 nghe('không thấy mốc xanh, mô 33', [{ dong: '', moSang: 33 }]);
 nghe('mua 5 ký vôi', []);
 nghe('bữa nay khỏe', []);

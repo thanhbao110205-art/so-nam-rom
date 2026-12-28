@@ -12,6 +12,7 @@ const PhanTich = (() => {
     truaNong: 36,    // tạm đặt
     muaLon: 20,      // mm một ngày, tạm đặt
     gioManh: 40,     // km/h gió giật, tạm đặt
+    amThap: 60,      // % độ ẩm không khí đo được, tạm đặt
   };
 
   /* Các mốc năng suất để so, đơn vị kg nấm tươi trên 100 kg rơm khô */
@@ -149,12 +150,18 @@ const PhanTich = (() => {
         else them('nhac', 'Phun ẩm quanh dòng, đừng tưới thẳng lên meo', `${ke(kho)}: rơm khô nhưng meo mới xuống dưới 4 ngày.`);
       }
       if (n >= 1 && n <= 3 && !kho.length) them('biet', 'Ba ngày đầu thường chưa tưới', 'Giữ kín để meo bắt vào rơm.');
-      if (n >= 8 && n <= 11) them('nhac', 'Vạch áo rơm xem có nụ chưa', `Ngày ${n} sau xuống meo, nụ thường ra vào ngày 8–12.`);
+      if (n >= 8 && n <= 11 && !vu.ngayNu) them('nhac', 'Vạch áo rơm xem có nụ chưa', `Ngày ${n} sau xuống meo, nụ thường ra vào ngày 8–12.`);
       if (n >= 12 && n <= 26) them('nhac', 'Hái sáng và chiều, lúc nấm còn hình trứng', 'Cân rồi ghi vào mục Hái nấm.');
       if (n >= 27 && n <= 40) them('nhac', 'Dọn bã rơm và gốc nấm, xử lý nền', 'Bã để lâu là chỗ ở của mốc và côn trùng. Dọn xong thì bấm Kết thúc vụ.');
       if (!nhatky.some(x => !x.xoa && x.vuId === vu.id && x.ngay === homNay) && n <= 33) them('nhac', 'Hôm nay chưa ghi số liệu', 'Bấm nút Nói để ghi, khoảng một phút.');
     }
 
+    /* Số đo thêm: độ ẩm không khí, đống ủ, nước */
+    const moiNhat = (...ks) => { for (const x of [...gan].reverse()) for (const k of ks) if (T.so(x[k]) !== null) return T.so(x[k]); return null; };
+    const amKK = moiNhat('amChieu', 'amSang'), u = moiNhat('nhietU'), ph = moiNhat('phNuoc');
+    if (n !== null && n >= 1 && n <= 26 && amKK !== null && amKK < ng.amThap && !sapMua) them('nhac', 'Không khí khô, giữ ẩm quanh dòng', `Độ ẩm đo được ${T.viet(amKK, 0)} %. Tài liệu ghi nấm rơm hợp với 70–90 %.`);
+    if (vu.uBatDau && !vu.uXong && !(n >= 0 && n !== null) && u !== null && T.soNgay(vu.uBatDau, homNay) >= 3 && u < 55) them('nhac', 'Đống ủ chưa đủ nóng, xem lại độ ẩm và gói kín', `Đo được ${T.viet(u, 0)} °C. Giữa đống thường nóng 65–70 °C khi tới lúc đảo.`);
+    if (ph !== null && (ph < 6 || ph > 8.5)) them('nhac', 'Xem lại nước tưới', `pH nước đo được ${T.viet(ph)}. Tơ nấm mọc tốt ở khoảng pH 6–8.`);
     if (ganMua) them('gap', 'Sắp mưa, che dòng nấm và hoãn tưới', `Dự báo ${dotMua.dong ? 'mưa dông' : 'mưa'} ${dotMua.chu}, khả năng ${dotMua.xs} %.`);
     if (i >= 0) {
       const ngayMua = (troi.mua[mai] ?? 0) > (troi.mua[i] ?? 0) ? 'ngày mai' : 'hôm nay';
@@ -169,6 +176,74 @@ const PhanTich = (() => {
     return ra.sort((a, b) => thuTu[a.muc] - thuTu[b.muc]);
   }
 
-  return { NGUONG, MOC, GIAIDOAN, giaiDoan, trungBinh, kgRomDong, tongKet, nangSuatDong, mayRui, soSanh, canhBao };
+  /* ---------- MÔI TRƯỜNG VÀ NẤM ---------- */
+  /* Những thứ đo được. tot: khoảng tốt theo tài liệu (nguồn ở phần Tài liệu), null là chưa có mức chuẩn */
+  const THONGSO = [
+    { ten: 'Nhiệt độ mô', k: ['moSang', 'moChieu'], dv: '°C', hinh: 'do', tot: [30, 35], tu: 1, den: 26 },
+    { ten: 'Nhiệt độ ngoài trời', k: ['ngoaiSang', 'ngoaiChieu'], dv: '°C', hinh: 'ngoai', tot: [25, 40], loai: 'Nấm chịu được', tu: 0, den: 33 },
+    { ten: 'Độ ẩm không khí', k: ['amSang', 'amChieu'], dv: '%', hinh: 'doam', tot: [70, 90], tu: 0, den: 33 },
+    { ten: 'Nhiệt độ đống ủ', k: ['nhietU'], dv: '°C', hinh: 'u', tot: null, ghi: 'giữa đống thường 65–70 °C khi tới lúc đảo' },
+    { ten: 'pH rơm', k: ['phRom'], dv: '', hinh: 'ph', tot: [6, 8] },
+    { ten: 'pH nước tưới', k: ['phNuoc'], dv: '', hinh: 'ph', tot: null, ghi: 'tơ nấm hợp với môi trường pH 6–8' },
+    { ten: 'Độ mặn nước', k: ['manNuoc'], dv: '‰', hinh: 'man', tot: null, ghi: 'chưa tìm được mức chuẩn cho nấm rơm' },
+  ];
+  function moiTruong(vu, nk) {
+    const cua = nk.filter(x => !x.xoa && x.vuId === vu.id), n = x => vu.ngayMeo ? T.soNgay(vu.ngayMeo, x.ngay) : null;
+    return THONGSO.map(t => {
+      const v = cua.filter(x => t.tu === undefined || n(x) === null || (n(x) >= t.tu && n(x) <= t.den)).flatMap(x => t.k.map(k => T.so(x[k]))).filter(x => x !== null);
+      return { ...t, n: v.length, tb: trungBinh(v), min: v.length ? Math.min(...v) : null, max: v.length ? Math.max(...v) : null, dat: t.tot && v.length ? v.filter(x => x >= t.tot[0] && x <= t.tot[1]).length / v.length * 100 : null };
+    }).filter(t => t.n);
+  }
+
+  /* QUAN HỆ GIỮA HAI SỐ ĐO: kẻ một đường thẳng đi gần các chấm nhất.
+     doc: x tăng 1 thì y đổi bao nhiêu. r: các chấm bám đường tới đâu (0 là rời rạc, 1 hoặc -1 là thẳng hàng).
+     may: khả năng chỉ do may rủi, tính bằng cách xáo bừa y rồi xem r có lớn được như vậy không. saiSo: chấm lệch đường trung bình bao nhiêu */
+  function quanHe(cap, lan = 2000) {
+    const n = cap.length; if (n < 3) return null;
+    const mx = trungBinh(cap.map(p => p.x)), my = trungBinh(cap.map(p => p.y)), xs = cap.map(p => p.x - mx), ys = cap.map(p => p.y - my), sxx = xs.reduce((a, b) => a + b * b, 0), syy = ys.reduce((a, b) => a + b * b, 0);
+    if (sxx < 1e-9 || syy < 1e-9) return null;
+    const sxy = xs.reduce((a, b, i) => a + b * ys[i], 0), r = sxy / Math.sqrt(sxx * syy), doc = sxy / sxx, cat = my - doc * mx;
+    let h = 20271, dem = 0; const ngau = () => (h = (h * 1103515245 + 12345) % 2147483648) / 2147483648, y = [...ys];
+    for (let k = 0; k < lan; k++) { for (let i = n - 1; i > 0; i--) { const j = Math.floor(ngau() * (i + 1)); [y[i], y[j]] = [y[j], y[i]]; } if (Math.abs(xs.reduce((a, b, i) => a + b * y[i], 0)) >= Math.abs(sxy) - 1e-9) dem++; }
+    return { n, r, doc, cat, may: dem / lan, saiSo: Math.sqrt(cap.reduce((a, p) => a + (p.y - cat - doc * p.x) ** 2, 0) / Math.max(1, n - 2)) };
+  }
+  const DUCAP = 8; // ít hơn 8 cặp số thì chưa nói gì
+
+  /* Trời và mô. Ưu tiên số nhà tự đo cùng buổi; không có thì dùng nhiệt độ cao nhất ngày của dự báo với mô buổi chiều */
+  function troiVaMo(vu, nk, lichSu = []) {
+    const theo = {}, ngoai = {};
+    for (const x of nk) {
+      if (x.xoa || x.vuId !== vu.id || !vu.ngayMeo) continue; const n = T.soNgay(vu.ngayMeo, x.ngay); if (n < 1 || n > 26) continue;
+      for (const b of ['Sang', 'Chieu']) { const m = T.so(x['mo' + b]), t = T.so(x['ngoai' + b]), k = x.ngay + b; if (m !== null) (theo[k] ||= []).push(m); if (t !== null) (ngoai[k] ||= []).push(t); }
+    }
+    /* Sáng luôn mát, chiều luôn nóng. Trộn hai buổi thì đường kẻ chỉ cho thấy sáng khác chiều, nên chỉ lấy một buổi, buổi nào nhiều số hơn */
+    const capBuoi = b => Object.keys(theo).filter(k => k.endsWith(b) && ngoai[k]).map(k => ({ x: trungBinh(ngoai[k]), y: trungBinh(theo[k]), ten: k })), sang = capBuoi('Sang'), chieu = capBuoi('Chieu'), buoi = sang.length > chieu.length ? 'sáng' : 'chiều', doTay = buoi === 'sáng' ? sang : chieu;
+    const max = Object.fromEntries(lichSu.map(t => [t.ngay, t.max])), duBao = Object.keys(theo).filter(k => k.endsWith('Chieu') && T.so(max[k.slice(0, 10)]) !== null).map(k => ({ x: max[k.slice(0, 10)], y: trungBinh(theo[k]), ten: k }));
+    return { doTay, buoi, duBao, qh: doTay.length >= DUCAP ? quanHe(doTay) : null, qhDuBao: duBao.length >= DUCAP ? quanHe(duBao) : null };
+  }
+  /* Đoán mô chiều mai từ dự báo. Chỉ đoán khi các ngày trước cho thấy mô đi theo trời khá rõ */
+  function doanMo(tm, maxMai) {
+    const q = tm.qhDuBao; if (!q || q.may >= 0.05 || q.r < 0.5 || maxMai === null || maxMai === undefined) return null;
+    const xs = tm.duBao.map(p => p.x); if (maxMai < Math.min(...xs) - 1.5 || maxMai > Math.max(...xs) + 1.5) return null; // trời khác hẳn những ngày đã ghi thì thôi
+    return { mo: q.cat + q.doc * maxMai, lech: Math.max(1, 1.5 * q.saiSo), max: maxMai };
+  }
+  /* Từng dòng: nhiệt độ mô lúc nuôi tơ (ngày 1 đến 7) và năng suất của chính dòng đó */
+  function moVaNangSuat(vu, d) {
+    if (!vu.ngayMeo) return { cap: [], qh: null };
+    const mo = {}; for (const x of d.nhatky || []) { if (x.xoa || x.vuId !== vu.id || !x.dongId) continue; const n = T.soNgay(vu.ngayMeo, x.ngay); if (n < 1 || n > 7) continue; for (const k of ['moSang', 'moChieu']) if (T.so(x[k]) !== null) (mo[x.dongId] ||= []).push(T.so(x[k])); }
+    const cap = nangSuatDong(d, vu.id).filter(x => mo[x.id]?.length >= 2).map(x => ({ x: trungBinh(mo[x.id]), y: x.nangSuat, ten: 'Dòng ' + x.ten }));
+    return { cap, qh: cap.length >= DUCAP ? quanHe(cap) : null };
+  }
+  /* Mỗi lần thấy bệnh: ba ngày trước đó mô, độ ẩm, mưa và rơm ra sao */
+  function truocBenh(vu, nk, lichSu = []) {
+    const cua = nk.filter(x => !x.xoa && x.vuId === vu.id), da = new Set();
+    return cua.filter(x => x.laThuong).sort((a, b) => a.ngay.localeCompare(b.ngay)).filter(x => { const k = x.laThuong + x.ngay + (x.dongId || ''); return !da.has(k) && da.add(k); }).map(x => {
+      const trong = y => { const k = T.soNgay(y, x.ngay); return k >= 0 && k <= 3; }, gan = cua.filter(y => trong(y.ngay) && (!y.dongId || y.dongId === x.dongId)), so = (...ks) => gan.flatMap(y => ks.map(k => T.so(y[k]))).filter(v => v !== null);
+      const mo = so('moSang', 'moChieu'), am = so('amSang', 'amChieu'), ls = lichSu.filter(t => trong(t.ngay)), mua = ls.map(t => T.so(t.mua)).filter(v => v !== null), amTroi = ls.map(t => T.so(t.am)).filter(v => v !== null);
+      return { x, mo: trungBinh(mo), am: trungBinh(am.length ? am : amTroi), mua: mua.length ? mua.reduce((a, b) => a + b, 0) : null, uot: gan.filter(y => y.am === 'ướt').length, kho: gan.filter(y => y.am === 'khô').length };
+    });
+  }
+
+  return { THONGSO, moiTruong, quanHe, troiVaMo, doanMo, moVaNangSuat, truocBenh, DUCAP, NGUONG, MOC, GIAIDOAN, giaiDoan, trungBinh, kgRomDong, tongKet, nangSuatDong, mayRui, soSanh, canhBao };
 })();
 if (typeof module !== 'undefined') module.exports = PhanTich;
