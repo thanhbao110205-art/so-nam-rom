@@ -31,6 +31,10 @@ const SoMau = {
     };
     vuMot('v1', 'Vụ mẫu đã xong', T.congNgay(homNay, -52), 99, 12, true);
     vuMot('v2', 'Vụ mẫu đang chạy', T.congNgay(homNay, -9), 9, 12, false);
+    /* Ảnh ví dụ để xem thử album, mượn từ ảnh mẫu */
+    const anh = (vu, n, k, loai, dong = '') => them('anh', { vuId: 'mau-vu-' + vu, dongId: dong && `mau-dong-${vu}d${dong}`, ngay: T.congNgay(d.vu.find(v => v.id === 'mau-vu-' + vu).ngayMeo, n), loai, ghiChu: 'Ảnh ví dụ, không phải ảnh của nhà', du: `anh/${k}.jpg` });
+    anh('v1', 0, 'meoRom', 'meo'); anh('v1', 9, 'nu', 'nu', 4); anh('v1', 13, 'cho', 'bup'); anh('v1', 15, 'trung', 'nut', 6); anh('v1', 21, 'bup', 'bup');
+    anh('v2', 0, 'meo', 'meo'); anh('v2', 5, 'muc', 'benh', 3); anh('v2', 8, 'nuRom', 'nu', 5); anh('v2', 9, 'nu', '', 7);
     if (coTroi) { // bản xem thử không gọi được dự báo thật
       const ng = Array.from({ length: 8 }, (_, i) => T.congNgay(homNay, i - 1));
       d.troi.push({ id: 'nay', mau: true, ngay: ng, max: [32, 32, 31, 30, 31, 32, 33, 32], min: [22, 22, 21, 20, 21, 22, 22, 23], mua: [0, 0, 24, 6, 0, 0, 0, 2], gio: [18, 20, 32, 24, 18, 16, 18, 20], xs: [], am: [], luc: Date.now(),

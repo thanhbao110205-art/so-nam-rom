@@ -72,6 +72,15 @@ Mở **Vụ này**, phần **Làm thử hai cách**, bấm **Bắt đầu làm t
 
 Có bốn ngăn: **Kinh nghiệm** theo từng bước, **Ảnh thật**, **Nghiên cứu**, **Tin và giá**. Ô tìm sẽ tìm trong cả bốn ngăn. Tin và giá không tự cập nhật, có ghi ngày xem.
 
+### Album ảnh nhà mình
+
+Mở **Vụ này**, phần **Ảnh**, bấm **Mở album**. Ảnh tự nằm vào 9 ngăn theo lứa: rơm ủ, nền, meo, nụ, búp tròn, sắp nở, đã xòe, mốc và khác. Dưới mỗi ngăn có ảnh mẫu để nhìn cho dễ.
+
+- Bấm vào một ảnh để đặt cạnh ảnh mẫu. Vụ khác có ảnh cùng lứa thì máy đem ra so luôn, bấm **So với ảnh khác** để đổi.
+- Ảnh chưa có lứa nằm ở ô vàng trên cùng. Bấm vào, mỗi ảnh chọn một hình là xong. Máy có đoán theo ngày, đoán sai thì chọn lại.
+- Ảnh lấy từ máy sẽ mang đúng ngày chụp nếu tệp ảnh còn giữ ngày. Ảnh gửi qua Zalo thường mất ngày, phải chọn lại.
+- Ảnh gốc nằm trên máy đã chụp. Máy khác chỉ thấy ô trống có ngày, muốn xem thì mở trên Google Drive sau khi đã nối.
+
 ## Xem và phân tích số liệu
 
 - Mỗi loại số liệu là một trang trong Google Sheet: `vu`, `rom`, `dong`, `nhatky`, `hai`, `chi`, `anh`. Lọc, vẽ biểu đồ, tải Excel như bình thường.
@@ -85,6 +94,7 @@ Có bốn ngăn: **Kinh nghiệm** theo từng bước, **Ảnh thật**, **Nghi
 - Bảng từ hay nghe sai theo giọng miền Nam: `js/tu-mien-nam.js`
 - Tài liệu: nghiên cứu ở `js/thu-vien.js`; kinh nghiệm, tin, giá và lời chú ảnh ở `js/vung.js`
 - Ảnh thật: thư mục `anh/`, lấy từ Wikimedia Commons và đã thu nhỏ. Tên người chụp, giấy phép, đường dẫn bản gốc ghi trong `js/vung.js`. Thêm ảnh thì thêm cả tên vào dòng `ANH` trong `sw.js`.
+- Album: các lứa, ảnh mẫu và cách đoán lứa ở `js/album.js`
 - Màu và cỡ chữ: `css/giao-dien.css`
 - Hình icon: `js/hinh-mau.js`, mỗi hình một dòng, vẽ trong khung 48 x 48
 - Sửa xong nhớ tăng số ở dòng `BAN` trong `sw.js`, nếu không điện thoại vẫn mở bản cũ.

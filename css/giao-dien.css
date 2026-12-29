@@ -238,6 +238,43 @@ th:first-child,td:first-child{text-align:left}
 .anhbuoc{display:block;width:100%;padding:0;margin-bottom:14px;border:0;background:none;text-align:left;color:var(--dat)}
 .anhbuoc .khunganh::before{padding-top:62.5%}
 .anhbuoc>span:last-child{display:block;margin-top:6px;font-size:16px;color:var(--mo)}
+/* Album ảnh nhà mình */
+.anhds.album{gap:10px 8px}
+.anhds .ngaychup{left:0;right:0;bottom:0;padding:4px 6px;border-radius:0;font-size:14px;line-height:1.3;text-align:center;background:rgba(43,33,27,.82)}
+.khoi h2 .dem{margin-left:auto;font-size:16px;font-weight:500;color:var(--mo);white-space:nowrap}
+.haicach{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:12px;padding:6px;border-radius:18px;background:var(--nenngoai)}
+.haicach button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;padding:6px 4px;border:0;border-radius:13px;background:none;font-size:16px;font-weight:600;line-height:1.2;text-align:left}
+.haicach button[aria-pressed=true]{background:#fff;box-shadow:0 0 0 2px var(--dat)}
+.haicach .hm{width:24px;height:24px}
+.chuaxep{display:flex;align-items:center;gap:14px;width:100%;margin-top:12px;padding:12px 14px;border:0;border-radius:18px;background:var(--romnhat);color:var(--dat);text-align:left;font-size:16px;line-height:1.35}
+.chuaxep .hm{width:44px;height:44px}
+.chuaxep b{display:block;font-size:18px}
+.haimau{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px;padding-top:14px;border-top:1.500px dashed var(--vien)}
+.omau{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;align-items:center;padding:0;border:0;background:none;color:var(--mo);text-align:left;font-size:15px;line-height:1.3}
+.omau>span:last-child{min-width:0;overflow-wrap:anywhere}
+.omau b{display:block;color:var(--dat);font-weight:600}
+.omau .khunganh{border-radius:12px}
+.omau .cho,.omau .hong{font-size:0}
+.ngayalb{margin:22px 0 10px;font-size:20px}
+.ngayalb:first-child{margin-top:0}
+.ngayalb small{display:block;font-size:15px;font-weight:500;color:var(--mo)}
+.sosanh{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.benso{position:relative;display:block;width:100%;height:230px;padding:0;border:0;border-radius:14px;overflow:hidden;background:#ece6dd;color:var(--nau)}
+.benso img{display:block;width:100%;height:100%;object-fit:cover}
+.benso em{position:absolute;left:0;right:0;bottom:0;padding:5px 8px;background:rgba(43,33,27,.82);color:#fff;font-style:normal;font-size:15px;font-weight:600;line-height:1.3;text-align:center}
+.benso span{display:grid;place-items:center;height:100%;padding:14px;text-align:center;font-size:16px;line-height:1.35}
+.trongso{border:2px dashed #9b8b7d;background:none}
+.sosanh.totrai,.sosanh.tophai{grid-template-columns:minmax(0,1fr)}
+.sosanh.totrai>.benso,.sosanh.tophai #benphai .benso{height:auto}
+.sosanh.totrai>.benso img,.sosanh.tophai #benphai img{height:auto;object-fit:contain}
+.loiso{margin-top:-8px;padding:12px 14px;border-radius:14px;background:var(--lanhat);font-size:16px;line-height:1.45}
+.loiso .nut{margin-top:10px}
+.nutlua{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.nutlua button{display:grid;justify-items:center;align-content:start;gap:4px;min-height:104px;padding:10px 4px;border:2px solid #9b8b7d;border-radius:16px;background:#fff;color:var(--dat);font-size:16px;line-height:1.25;text-align:center}
+.nutlua .hm{width:48px;height:48px}
+.nutlua button>span,.nutlua small{display:block;width:100%;text-align:center}
+.nutlua .goiy{border:3px solid var(--noi);background:var(--lanhat);font-weight:600}
+.nutlua small{font-size:14px;color:#14582f}
 /* Giá báo ghi */
 .maugia{display:inline-block;width:14px;height:14px;border-radius:4px;background:var(--noi);vertical-align:-2px;margin:0 4px 0 6px}
 .maugia.cho,.giabao i.cho{background:#c2650f}

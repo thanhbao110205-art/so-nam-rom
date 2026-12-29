@@ -88,3 +88,29 @@ test('Tài liệu: mục nào cũng có nguồn https, ảnh nào cũng có ngư
   for (const a of V.anh) assert.ok(sw.includes(`'${a.k}'`), 'sw.js thiếu ảnh ' + a.k);
   assert.equal(new Set(V.anh.map(a => a.k)).size, V.anh.length);
 });
+
+/* ALBUM */
+const Album = require('../js/album.js');
+test('Album: ảnh mẫu nào cũng có thật, hình nào cũng có trong bộ hình, mã lứa không trùng', () => {
+  const V = require('../js/vung.js'), H = require('../js/hinh-mau.js').ten;
+  for (const l of Album.LUA) { assert.ok(H.includes(l.hinh), l.hinh); for (const m of l.mau) assert.ok(V.anh.some(a => a.k === m), m); }
+  assert.equal(new Set(Album.LUA.map(l => l.k)).size, Album.LUA.length);
+});
+for (const [cau, k] of [['nụ bị mốc', 'benh'], ['dòng 2 ra nụ rồi', 'nu'], ['búp đẹp', 'bup'], ['nhiều tai rách bao', 'nut'], ['nấm xòe hết', 'gia'], ['tơ ăn trắng', 'meo'], ['đống ủ hôi', 'u'], ['chất dòng xong', 'nen'], ['trời đẹp', ''], ['tới mơ', '']]) test('Album đoán lứa: ' + cau, () => assert.equal(Album.doan(cau), k));
+test('Album: gợi ý theo ngày sau xuống meo', () => assert.deepEqual([-3, 0, 4, 9, 14, 40, null].map(n => Album.goiY(n)?.k || ''), ['u', 'nen', 'meo', 'nu', 'bup', '', '']));
+test('Album: đọc ngày chụp trong tệp JPEG, cả hai kiểu xếp byte, tệp lạ thì bỏ qua', () => {
+  const tao = le => {
+    const t = Buffer.alloc(70), u2 = (v, o) => le ? t.writeUInt16LE(v, o) : t.writeUInt16BE(v, o), u4 = (v, o) => le ? t.writeUInt32LE(v, o) : t.writeUInt32BE(v, o);
+    t.write(le ? 'II' : 'MM', 0, 'latin1'); u2(42, 2); u4(8, 4); u2(1, 8); u2(0x8769, 10); u2(4, 12); u4(1, 14); u4(26, 18); u4(0, 22);
+    u2(1, 26); u2(0x9003, 28); u2(2, 30); u4(20, 32); u4(44, 36); u4(0, 40); t.write('2026:12:20 08:15:00', 44, 'latin1');
+    const d = Buffer.alloc(4); d.writeUInt16BE(0xffe1, 0); d.writeUInt16BE(2 + 6 + t.length, 2); const app0 = Buffer.from([0xff, 0xe0, 0, 4, 1, 1]);
+    const b = Buffer.concat([Buffer.from([0xff, 0xd8]), app0, d, Buffer.from([0x45, 0x78, 0x69, 0x66, 0, 0]), t, Buffer.from([0xff, 0xda, 0, 2])]); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
+  };
+  assert.equal(Album.ngayChup(tao(true)), '2026-12-20'); assert.equal(Album.ngayChup(tao(false)), '2026-12-20');
+  assert.equal(Album.ngayChup(new ArrayBuffer(3)), ''); assert.equal(Album.ngayChup(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2]).buffer), '');
+});
+test('Album: ảnh vụ khác cùng lứa, mỗi vụ một tấm, gần ngày nhất đứng trước', () => {
+  const vu = [{ id: 'a', ngayMeo: '2026-12-01' }, { id: 'b', ngayMeo: '2026-09-01' }, { id: 'c', ngayMeo: '2026-06-01' }], an = (id, vuId, ngay, loai = 'nu') => ({ id, vuId, ngay, loai, du: 'x' });
+  const x = an('1', 'a', '2026-12-10'), ds = [x, an('2', 'b', '2026-09-13'), an('3', 'b', '2026-09-11'), an('4', 'c', '2026-06-10'), an('5', 'c', '2026-06-10', 'bup'), an('6', 'a', '2026-12-09')];
+  assert.deepEqual(Album.vuKhac(x, ds, vu).map(y => y.anh.id), ['4', '3']);
+});

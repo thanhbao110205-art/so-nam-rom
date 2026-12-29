@@ -162,7 +162,7 @@ test('Ảnh: chụp xong là đã lưu, đóng ngang không mất', async () => 
 });
 test('Ảnh: nói mô tả thì tự chọn dòng và loại, chụp thêm vẫn giữ mô tả', async () => {
   await chup(); await p.waitForSelector('#xemtruoc img'); await p.fill('#ghiChu', 'dòng 3 bị mốc xanh'); await chup(); await p.waitForFunction(() => document.querySelectorAll('#xemtruoc img').length === 2); await luu();
-  const ds = await con('anh'); assert.deepEqual(ds.map(x => [x.dong, x.ghiChu]), [['3', 'Mốc, bệnh. dòng 3 bị mốc xanh'], ['3', 'Mốc, bệnh. dòng 3 bị mốc xanh']]); assert.ok(ds.every(x => x.du));
+  const ds = await con('anh'); assert.deepEqual(ds.map(x => [x.dong, x.loai, x.ghiChu]), [['3', 'benh', 'dòng 3 bị mốc xanh'], ['3', 'benh', 'dòng 3 bị mốc xanh']]); assert.ok(ds.every(x => x.du));
 });
 test('Ảnh: chọn nhiều ảnh có sẵn, bỏ một tấm', async () => {
   await chup('#khoanh', ANH, ANH, ANH); await p.waitForFunction(() => document.querySelectorAll('#xemtruoc img').length === 3);
@@ -267,4 +267,37 @@ test('Tài liệu: bốn ngăn mở được, tìm một từ ra cả kinh nghi�
   await p.click('[data-lam=ngantl][data-id=anh]'); assert.match(await p.textContent('#dsbai'), /Bịch meo giống nấm rơm/);
   await p.click('[data-lam=ngantl][data-id=tin]'); assert.match(await p.textContent('#dsbai'), /Giá nấm rơm báo đã ghi/);
   await p.fill('#tim', 'meo'); const t = await p.textContent('#dsbai'); assert.match(t, /Kinh nghiệm/); assert.match(t, /Nghiên cứu/);
+});
+
+/* ---------- Album ---------- */
+const DU = 'data:image/jpeg;base64,AAAA';
+const themAnh = ds => p.evaluate(async ([ds, du]) => { const [v] = (await Kho.tatCa('vu')).filter(x => x.ten === 'Vụ thật'); for (const { n, ...x } of ds) await Kho.ghi('anh', { vuId: v.id, dongId: '', ghiChu: '', du, ngay: TienIch.congNgay(v.ngayMeo, n), ...x }, 'Cha'); }, [ds, DU]);
+test('Album: ảnh xếp đúng lứa, ảnh cũ ghi loại trong mô tả vẫn vào đúng chỗ', async () => {
+  await themAnh([{ n: 9, loai: 'nu' }, { n: 5, ghiChu: 'Mốc, bệnh. dòng 2 lên mốc' }, { n: 12 }]); await taiLai(); await p.click('.lienket[data-lam=moAlbum]');
+  const t = await p.textContent('#man'); assert.match(t, /3 ảnh/); assert.match(t, /1 ảnh chưa xếp lứa/); assert.match(t, /Nụ, đinh ghim1 ảnh/); assert.match(t, /Mốc, nấm lạ1 ảnh/);
+  await p.click('[data-lam=albxem][data-id=ngay]'); assert.match(await p.textContent('#man'), /Ngày 12.*Ngày 9.*Ngày 5/s);
+});
+test('Album: xếp nhanh từng tấm, có gợi ý theo ngày, để sau thì ảnh vẫn chưa xếp', async () => {
+  await themAnh([{ n: 13 }, { n: 9 }, { n: 0 }]); await taiLai(); await p.click('.lienket[data-lam=moAlbum]'); await p.click('[data-lam=xepanh]');
+  assert.match(await p.textContent('.nutlua .goiy'), /Búp tròn/); await p.click('.nutlua [data-id=nut]'); await p.waitForFunction(() => /Còn 2 ảnh/.test(document.querySelector('#xepto').textContent));
+  assert.match(await p.textContent('.nutlua .goiy'), /Nụ/); await p.click('.nutlua .goiy'); await p.waitForFunction(() => /Còn 1 ảnh/.test(document.querySelector('#xepto').textContent));
+  await p.click('[data-lam=xepsau]'); await p.waitForSelector('#to', { state: 'hidden' }); assert.deepEqual((await con('anh')).sort((a, b) => b.ngay.localeCompare(a.ngay)).map(x => x.loai || ''), ['nut', 'nu', '']);
+});
+test('Album: mở ảnh thì có ảnh mẫu bên cạnh, đổi lứa là đổi ảnh mẫu, lưu giữ nguyên tấm ảnh', async () => {
+  await themAnh([{ n: 9, loai: 'nu' }]); await taiLai(); await p.click('.lienket[data-lam=moAlbum]'); await p.click('[data-lam=xemanh]');
+  assert.match(await p.textContent('#benphai'), /Ảnh mẫu/); const m1 = await p.textContent('#loiso'); await p.click('[data-lam=doiso]'); assert.notEqual(await p.textContent('#loiso'), m1);
+  await p.evaluate(() => { const o = document.querySelector('#to [name=loai][value=gia]'); o.checked = true; o.dispatchEvent(new Event('change', { bubbles: true })); }); assert.match(await p.textContent('#loiso'), /Nấm già đã xòe hết/);
+  await luu(); const [a] = await con('anh'); assert.equal(a.loai, 'gia'); assert.equal(a.du, DU);
+});
+test('Album: vụ trước có ảnh cùng lứa thì cũng đem ra so', async () => {
+  await themAnh([{ n: 9, loai: 'nu' }]); await p.evaluate(async du => { const v = await Kho.ghi('vu', { ten: 'Vụ trước', ngayMeo: '2026-09-01', ketThuc: '2026-10-01' }, ''); await Kho.ghi('anh', { vuId: v.id, ngay: '2026-09-09', loai: 'nu', dongId: '', ghiChu: '', du }, ''); }, DU);
+  await taiLai(); await p.click('.lienket[data-lam=moAlbum]'); await p.click('[data-lam=xemanh]'); assert.match(await p.textContent('#loiso'), /1\/3/);
+  await p.click('[data-lam=doiso]'); await p.click('[data-lam=doiso]'); assert.match(await p.textContent('#benphai'), /Vụ trước/); assert.match(await p.textContent('#loiso'), /Ngày 8/);
+});
+
+test('Album: bấm nút lùi của điện thoại thì về lại màn hình trước, lọc theo vụ chỉ còn ảnh vụ đó', async () => {
+  await themAnh([{ n: 9, loai: 'nu' }]); await p.evaluate(async du => { const v = await Kho.ghi('vu', { ten: 'Vụ trước', ngayMeo: '2026-09-01', ketThuc: '2026-10-01' }, ''); await Kho.ghi('anh', { vuId: v.id, ngay: '2026-09-09', loai: 'nu', dongId: '', ghiChu: '', du }, ''); }, DU);
+  await taiLai(); await p.click('.lienket[data-lam=moAlbum]'); assert.match(await p.textContent('#man'), /2 ảnh của 2 vụ/);
+  await p.evaluate(() => { [...document.querySelectorAll('[data-lam=albvu]')].find(b => /Vụ trước/.test(b.textContent)).click(); }); assert.equal(await p.evaluate(() => document.querySelectorAll('[data-lam=xemanh]').length), 1);
+  await p.evaluate(() => history.back()); await p.waitForFunction(() => !/Album ảnh nhà/.test(document.querySelector('#man').textContent)); assert.match(await p.textContent('#man'), /Nói để ghi/);
 });
