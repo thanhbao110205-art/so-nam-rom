@@ -56,7 +56,10 @@ Lần đầu điện thoại sẽ hỏi quyền dùng micro, chọn **Cho phép*
 - Bấm **Lưu** (hoặc **OK**) là số vào bộ nhớ điện thoại ngay, mất mạng vẫn lưu được. Máy chỉ báo "Đã lưu" khi số đã cất xong.
 - Đang nhập mà điện thoại tắt trang, trang **Hôm nay** sẽ hiện **Có số nhập dở, chưa lưu**. Bấm **Nhập tiếp** để lấy lại. Bản nhập dở giữ 3 ngày.
 - Bấm dòng **Đã lưu trong máy** ở góc trên để xem số đang nằm ở những đâu.
-- Chưa nối Google Sheet thì quá 7 ngày không sao lưu, máy sẽ nhắc. Bấm **Gửi tệp sao lưu**, gửi qua Zalo cho người nhà. Đổi máy thì vào **Cài đặt**, bấm **Nhập tệp từ máy khác**.
+- Ghi xong 3 phút, hoặc vừa cất ứng dụng, máy **tự sao một bản trong máy**, giữ 7 bản gần nhất, không gồm ảnh. Lỡ xóa hết thì bấm **Lấy lại**.
+- Chưa nối Google Sheet thì máy nhắc gửi những mục mới cho người nhà. Bấm **Gửi qua Zalo**, chọn Zalo, chọn người nhận. Trang web không được phép tự gửi Zalo, nên người dùng phải chọn người nhận.
+- Trong **Cài đặt**, mục **Sao lưu**, ghi số Zalo người nhận một lần. Máy nào không mở thẳng Zalo được thì sẽ có nút mở đúng Zalo người đó để đính kèm tệp.
+- Đổi máy thì tải tệp từ Zalo về, vào **Cài đặt**, bấm **Nhập tệp từ máy khác**.
 
 ### Dạy máy một từ
 

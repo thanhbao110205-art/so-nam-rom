@@ -345,8 +345,35 @@ test('Lưu: bấm dòng trạng thái thì biết số nằm ở đâu, lâu ch�
   assert.match(await p.textContent('.dau .tt'), /Đã lưu trong máy/); assert.equal(await p.locator('.nhacsao').count(), 0);
   await p.click('.dau .tt'); const c = await p.textContent('#to'); assert.match(c, /Trong máy này/); assert.match(c, /Tệp sao lưu/); assert.match(c, /Google Sheet/); await p.click('[data-lam=dongto]');
   await p.evaluate(async () => { for (const x of await Kho.tatCa('dong')) await Kho.ghiTho('dong', [{ ...x, capNhat: Date.now() - 9 * 864e5 }]); }); await taiLai(); assert.match(await p.textContent('.nhacsao'), /sao lưu/i);
-  const [t] = await Promise.all([p.waitForEvent('download'), p.click('.nhacsao [data-lam=saoluu]')]); assert.match(t.suggestedFilename(), /\.json$/); await p.waitForSelector('.nhacsao', { state: 'detached' });
+  const [t] = await Promise.all([p.waitForEvent('download'), p.click('.nhacsao [data-lam=saoluu]')]); assert.match(t.suggestedFilename(), /\.txt$/); await p.click('[data-lam=dongto]'); await p.waitForSelector('.nhacsao', { state: 'detached' });
 });
 test('Lưu: chưa có vụ nào mà đang tạo vụ dở thì cũng lấy lại được', async () => {
   await p.evaluate(() => Kho.xoaSach()); await taiLai(); await p.evaluate(() => App.LAM.moVu()); await p.fill('#ten', 'Vụ Tết'); await taiLai(); await p.click('[data-lam=nhapTiep]'); assert.equal(await p.inputValue('#ten'), 'Vụ Tết');
+});
+const anTrang = () => p.evaluate(async () => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); await new Promise(r => setTimeout(r, 300)); delete document.hidden; });
+test('Sao lưu: cất ứng dụng là máy tự sao một bản, lỡ xóa hết thì lấy lại được', async () => {
+  await p.click('.o1[data-lam=ghiHai]'); await p.fill('#kg', '9'); await luu(); await anTrang(); assert.equal((await p.evaluate(() => Kho.banSao())).length, 1);
+  await p.evaluate(() => Kho.xoaSach()); await taiLai(); assert.match(await p.textContent('.laysao'), /bản tự sao/); assert.equal((await con('hai')).length, 0);
+  await p.click('.laysao [data-lam=laySao]'); await p.click('#hoi [data-v="1"]'); await p.waitForSelector('.o1[data-lam=ghiHai]'); assert.equal((await con('hai'))[0].kg, '9'); assert.equal((await con('dong')).length, 4);
+});
+test('Sao lưu: vài phút sau khi ghi thì tự sao và nhắc gửi, đang nhập thì không chen ngang', async () => {
+  await p.clock.install(); await taiLai(); await p.click('.o1[data-lam=ghiHai]'); await p.fill('#kg', '9'); await p.click('#to button[type=submit]'); await p.waitForSelector('#to', { state: 'hidden' }); assert.equal((await p.evaluate(() => Kho.banSao())).length, 0);
+  await p.clock.runFor(181000); await p.waitForFunction(() => /Gửi Zalo/.test(document.querySelector('#bao:not([hidden])')?.textContent)); assert.equal((await p.evaluate(() => Kho.banSao())).length, 1); assert.match(await p.textContent('.nhacsao'), /mục mới chưa gửi/);
+  await p.click('.o1[data-lam=ghiHai]'); await p.fill('#kg', '3'); await p.click('#to button[type=submit]'); await p.waitForSelector('#to', { state: 'hidden' }); await p.click('.o1[data-lam=ghiHai]'); await p.fill('#kg', '4');
+  await p.clock.runFor(200000); assert.ok(await p.locator('#bao').isHidden(), 'đang nhập thì không nhắc'); assert.equal(await p.inputValue('#kg'), '4');
+});
+test('Sao lưu: điện thoại tắt hẳn trước khi kịp tự sao thì lần mở sau sao bù', async () => {
+  await p.clock.install(); await taiLai(); assert.equal((await p.evaluate(() => Kho.banSao())).length, 0); await p.clock.runFor(6000); await p.waitForFunction(async () => (await Kho.banSao()).length === 1);
+});
+test('Sao lưu: máy cho chia sẻ thì gửi thẳng tệp txt, gửi xong hết nhắc, tệp đó nhập lại được cả ảnh', async () => {
+  await p.evaluate(async () => { const v = App.vuNay(); await Kho.ghi('anh', { vuId: v.id, ngay: TienIch.homNay(), du: 'data:image/jpeg;base64,/9j/AAAA' }, ''); }); await taiLai();
+  await p.evaluate(() => { navigator.canShare = o => o.files.every(f => /\.(txt|csv)$/.test(f.name) && /^text\//.test(f.type)); navigator.share = async o => { window.daGui = { ten: o.files[0].name, chu: await o.files[0].text() }; }; });
+  await p.click('.dau .tt'); await p.click('#to [data-lam=saoluu]'); await p.waitForFunction(() => window.daGui); const g = await p.evaluate(() => window.daGui); assert.match(g.ten, /\.txt$/);
+  await p.evaluate(() => Kho.xoaSach()); await taiLai(); await p.click('#nav [data-man=caidat]'); await p.setInputFiles('#tepnhap', { name: g.ten, mimeType: 'text/plain', buffer: Buffer.from(g.chu) }); await p.waitForFunction(() => /Đã nhập/.test(document.querySelector('#bao').textContent));
+  assert.equal((await con('anh'))[0].du, 'data:image/jpeg;base64,/9j/AAAA'); assert.equal((await con('dong')).length, 4);
+});
+test('Sao lưu: ghi số Zalo người nhận thì có nút mở đúng Zalo người đó, số sai thì không nhận', async () => {
+  await p.click('#nav [data-man=caidat]'); await p.click('[data-lam=soZalo]'); await p.fill('#zalo', '12345'); await p.click('#to button[type=submit]'); assert.match(await p.textContent('#bao'), /10 số/);
+  await p.fill('#zalo', '0900 000 000'); await p.click('#to button[type=submit]'); await p.waitForSelector('#to', { state: 'hidden' });
+  await Promise.all([p.waitForEvent('download'), p.click('#man [data-lam=saoluu]')]); assert.equal(await p.getAttribute('#to a.nut', 'href'), 'https://zalo.me/0900000000');
 });

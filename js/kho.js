@@ -42,6 +42,7 @@ const Kho = (() => {
     if (String(x.vuId || x.id || '').startsWith('mau-')) x = { ...x, mau: true }; // ghi thử vào vụ mẫu thì cũng là số mẫu
     const b = { ...x, id: x.id || TienIch.maMoi(), capNhat: Date.now(), nguoi: nguoi || x.nguoi || '', choGui: bang !== 'troi' && !x.mau };
     await ghiTho(bang, [b]);
+    if (bang !== 'troi' && !x.mau) ra.khiGhi?.();
     return b;
   }
   /* Xóa mềm: chỉ đánh dấu, để máy khác cũng biết là đã xóa */
@@ -69,5 +70,24 @@ const Kho = (() => {
     for (const b of BANG) for (const x of await tatCa(b)) if (x.mau) { if (nho) nho[b].delete(x.id); else await hua(db.transaction(b, 'readwrite').objectStore(b).delete(x.id)); }
   }
   async function xoaSach() { for (const b of BANG) { if (nho) nho[b].clear(); else await hua(db.transaction(b, 'readwrite').objectStore(b).clear()); } }
-  return { BANG, mo, tatCa, lay, ghi, ghiTho, xoa, gop, tatCaBang, xoaMau, xoaSach };
+  /* BẢN TỰ SAO: một kho riêng trong máy, mỗi ngày một bản, giữ 7 ngày. Dùng khi lỡ xóa hết hoặc kho chính hỏng.
+     Không sao ảnh vì quá nặng. Nằm cùng máy nên mất máy là mất theo, vẫn cần gửi tệp cho người nhà */
+  async function voiSao(kieu, viec) {
+    const r = indexedDB.open('nam-rom-sao', 1); r.onupgradeneeded = () => r.result.createObjectStore('ban', { keyPath: 'ngay' }); const k = await hua(r);
+    try { const t = k.transaction('ban', kieu), xong = new Promise((ok, loi) => { t.oncomplete = () => ok(); t.onerror = t.onabort = () => loi(t.error); }), kq = await viec(t.objectStore('ban')); await xong; return kq; } finally { k.close(); }
+  }
+  async function tuSao(ngay) {
+    if (nho) return null; const du = {}; let so = 0;
+    for (const b of BANG) if (b !== 'anh' && b !== 'troi') { du[b] = (await tatCa(b)).filter(x => !x.mau); so += du[b].length; }
+    if (!so) return null; const ban = { ngay, luc: Date.now(), so, du };
+    await voiSao('readwrite', async s => {
+      const cu = await hua(s.get(ngay)); if (cu && cu.so > so) s.put({ ...cu, ngay: ngay + ' trước khi xóa' }); // số mục tụt xuống là vừa bị xóa hết: giữ cả bản đầy hơn
+      s.put(ban); const ds = await hua(s.getAllKeys()); ds.sort().slice(0, -7).forEach(x => s.delete(x));
+    });
+    return ban;
+  }
+  const banSao = async () => nho ? [] : (await voiSao('readonly', s => hua(s.getAll()))).sort((a, b) => b.luc - a.luc);
+  const xoaBanSao = () => voiSao('readwrite', s => { s.clear(); });
+  const ra = { BANG, mo, tatCa, lay, ghi, ghiTho, xoa, gop, tatCaBang, xoaMau, xoaSach, tuSao, banSao, xoaBanSao, khiGhi: null };
+  return ra;
 })();

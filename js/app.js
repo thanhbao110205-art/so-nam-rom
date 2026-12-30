@@ -7,7 +7,7 @@ const App = (() => {
   /* ---------- 1. TRẠNG THÁI ---------- */
   let man = 'homnay', vuXem = null, d = {}, tam = false, dangGui = false, loiGui = '', caiNgay = null, dangTroi = false, loiTroi = '', tim = '', albVu = '', albXem = 'lua', nhomTL = -1, nganTL = 'kn', yeuTo = 'luoi';
   const NOI0 = 'Cần Thơ (mặc định)';
-  const CD0 = { nguoi: '', url: '', ma: '', moc: 0, lat: 10.03, lon: 105.78, noi: NOI0, nguong: {}, saoLuu: 0, docLai: true, tuRieng: [] }; // tuRieng: những từ máy hay nghe sai ở nhà này, dạng [máy nghe, đúng là]
+  const CD0 = { nguoi: '', url: '', ma: '', moc: 0, lat: 10.03, lon: 105.78, noi: NOI0, nguong: {}, saoLuu: 0, zalo: '', docLai: true, tuRieng: [] }; // tuRieng: những từ máy hay nghe sai ở nhà này, dạng [máy nghe, đúng là]
   let cd = { ...CD0 };
   const docCD = () => { try { cd = { ...CD0, ...JSON.parse(localStorage.getItem('nam-caidat') || '{}') }; } catch (e) { } };
   const luuCD = () => { try { localStorage.setItem('nam-caidat', JSON.stringify(cd)); } catch (e) { } };
@@ -60,9 +60,9 @@ const App = (() => {
   async function guiTep(ten, noiDung, kieu) {
     if (window.BAN_XEM_THU) { moTo('Bản xem thử', `<p>Bản xem thử không tải tệp về được. Đây là nội dung của tệp ${s(ten)}:</p><textarea class="o" rows="14" readonly>${s(noiDung.slice(0, 20000))}</textarea>`, null); return false; }
     const f = new File([noiDung], ten, { type: kieu });
-    if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: ten }); return true; } catch (e) { if (e.name === 'AbortError') return false; } }
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: ten }); return 'gui'; } catch (e) { if (e.name === 'AbortError') return false; } }
     const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = ten; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 9000);
-    bao('Đã lưu tệp ' + ten + ' vào mục Tải về'); return true;
+    bao('Đã lưu tệp ' + ten + ' vào mục Tải về'); return 'tai';
   }
 
   /* Hình đứng cạnh tên ô, để không đọc chữ cũng biết ô nào */
@@ -138,9 +138,19 @@ const App = (() => {
   /* Bao lâu rồi chưa có bản sao nào ngoài máy này. Đã nối Google Sheet thì khỏi nhắc */
   const mucThat = () => ['vu', 'rom', 'dong', 'nhatky', 'hai', 'chi', 'anh'].flatMap(b => (d[b] || []).filter(x => !x.mau && !x.xoa));
   function canSaoLuu() {
-    if (cd.url || tam) return 0; const m = mucThat(); if (m.length < 3) return 0;
-    const n = Math.floor((Date.now() - (cd.saoLuu || Math.min(...m.map(x => x.capNhat || Date.now())))) / 864e5); return n >= 7 ? n : 0;
+    if (cd.url || tam) return 0; const m = mucThat().filter(x => (x.capNhat || 0) > cd.saoLuu);
+    return m.some(x => Date.now() - (x.capNhat || 0) >= CHOSAO) ? m.length : 0; // vừa ghi xong thì khoan nhắc, để ghi cho hết đã
   }
+  /* TỰ SAO LƯU: ghi xong 3 phút không ghi thêm, hoặc vừa cất ứng dụng, thì tự sao một bản trong máy rồi nhắc gửi cho người nhà */
+  const CHOSAO = 18e4; let henSao = 0, dsSao = [];
+  const xemSao = async () => { try { dsSao = (await Kho.banSao()).map(({ du, ...x }) => x); } catch (e) { dsSao = []; } };
+  async function tuSao(nhac) {
+    clearTimeout(henSao); henSao = 0;
+    try { if (!await Kho.tuSao(T.homNay())) return; await xemSao(); } catch (e) { return; }
+    if (!nhac || to || !$('#hoi').hidden) return; const n = canSaoLuu(); if (!n) return;
+    if (!document.activeElement?.matches?.('input,textarea,select')) giuCuon(ve); bao(`Đã tự sao một bản trong máy. Còn ${n} mục chưa gửi người nhà`, 'Gửi Zalo', () => LAM.saoluu());
+  }
+  const theLaySao = () => dsSao.length && !mucThat().length ? `<section class="khoi"><div class="rong laysao"><h2>${hm('saoluu')}Lấy lại số cũ</h2><p>Sổ đang trống nhưng máy còn bản tự sao lúc ${gioPhut(dsSao[0].luc)}, có ${dsSao[0].so} mục.</p><button class="nut to" data-lam="laySao" data-id="${s(dsSao[0].ngay)}" style="margin-top:10px">Lấy lại</button></div></section>` : '';
   const gioPhut = l => new Date(l).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ', ' + T.ngayVN(T.homNay(new Date(l)));
   function theNhap() {
     const n = layNhap();
@@ -148,7 +158,7 @@ const App = (() => {
   }
   function theSao() {
     const k = canSaoLuu();
-    return k ? `<section class="khoi"><div class="rong nhacsao"><h2>${hm('saoluu')}Nên sao lưu</h2><p>Số liệu chỉ nằm trong máy này. ${cd.saoLuu ? `Đã ${k} ngày` : 'Máy'} chưa sao lưu${cd.saoLuu ? '' : ' lần nào'}. Mất máy là mất sổ.</p><button class="nut" data-lam="saoluu" style="margin-top:10px">Gửi tệp sao lưu qua Zalo</button></div></section>` : '';
+    return k ? `<section class="khoi"><div class="rong nhacsao"><h2>${hm('saoluu')}Nên gửi sao lưu</h2><p>Có ${k} mục mới chưa gửi cho người nhà. Số đã lưu trong máy, nhưng mất máy là mất sổ.</p><button class="nut" data-lam="saoluu" style="margin-top:10px">Gửi qua Zalo</button></div></section>` : '';
   }
   const loiLuu = x => 'Chưa lưu được: ' + (/Quota/i.test(x?.name) ? 'máy hết chỗ chứa. Xóa bớt ảnh hoặc ứng dụng' : 'máy đang bận') + ' rồi bấm Lưu lại. Số vừa nhập còn nguyên.';
   async function xongGhi(chu) { dongTo(); await napLai(); ve(); bao(chu); dongBo(true); }
@@ -167,7 +177,7 @@ const App = (() => {
 
   function veHomNay() {
     const v = vuNay(), nay = T.homNay();
-    if (!v) return `${canhTroi(`<div class="haidau"><div><h1>Sổ nấm rơm</h1><p class="gd">Nói một câu là ghi xong</p></div></div>`, 17, true)}${theNhap()}
+    if (!v) return `${canhTroi(`<div class="haidau"><div><h1>Sổ nấm rơm</h1><p class="gd">Nói một câu là ghi xong</p></div></div>`, 17, true)}${theLaySao()}${theNhap()}
       <section class="khoi"><div class="rong"><ul class="gioithieu"><li>${hm('mic')}<b>Nói</b><span>Kể hôm nay làm gì</span></li><li>${hm('chup')}<b>Chụp</b><span>Thấy lạ thì chụp</span></li><li>${hm('chuong')}<b>Máy nhắc</b><span>Tưới, che, hái</span></li></ul>
       <button class="noito" data-lam="noiGhi" style="margin-bottom:12px">${hm('noi')}<span><b>Nói để bắt đầu</b><small>Ví dụ: “Hôm nay ủ rơm”</small></span></button><button class="nut" data-lam="moVu">Tạo vụ đầu tiên bằng tay</button>
       <div class="haicot"><button class="nut" data-lam="thumau">Xem thử với số mẫu</button><button class="nut" data-man="caidat">Cài đặt</button></div>
@@ -388,8 +398,8 @@ const App = (() => {
       <section class="khoi"><div class="rong"><h2>${hm('mic')}Từ máy hay nghe sai</h2><p style="margin-bottom:12px">Máy đã biết sẵn các từ như gom là rơm, mail là meo, gạ là rạ. Bạn sửa chữ nào trong ô nghe được thì máy tự nhớ thêm vào đây.</p>${cd.tuRieng.length ? `<ul class="ds turieng">${cd.tuRieng.map(([a, b], i) => `<li><button data-lam="botu" data-id="${i}"><span>${s(a)}<small>hiểu là ${s(b)}</small></span><span class="phai">Bỏ</span></button></li>`).join('')}</ul>` : ''}<button class="nut" data-lam="themtu" style="margin-top:10px">Dạy máy một từ</button></div></section>
       <section class="khoi"><div class="rong"><h2>${hm('gui')}Gửi về một chỗ chung</h2><p style="margin-bottom:12px">Nối với Google Sheet của nhà thì mọi điện thoại cùng ghi vào một nơi. Không nối thì số liệu chỉ nằm trong máy này.</p>${ttGui()}${loiGui ? `<p class="am">Lần gửi vừa rồi không được: ${s(loiGui)}</p>` : ''}
         <div class="xep" style="margin-top:12px">${cd.url ? `<button class="nut" data-lam="guingay">Gửi ngay</button><button class="nut" data-lam="taolink">Tạo link cài sẵn cho máy khác</button><button class="nut nhe" data-lam="noi">Sửa địa chỉ và mã nhà</button>` : `<button class="nut" data-lam="noi">Nối với Google Sheet</button>`}</div></div></section>
-      <section class="khoi"><div class="rong"><h2>${hm('saoluu')}Sao lưu</h2><p style="margin-bottom:12px">Trình duyệt có thể tự xóa số liệu của trang lâu ngày không mở. Mỗi tuần nên gửi một tệp sao lưu cho người nhà. ${cd.saoLuu ? 'Lần gần nhất: ' + T.ngayDu(T.homNay(new Date(cd.saoLuu))) + '.' : 'Máy này chưa sao lưu lần nào.'}</p>
-        <div class="xep"><button class="nut" data-lam="saoluu">Gửi tệp sao lưu</button><button class="nut" data-lam="nhaptep">Nhập tệp từ máy khác</button><input type="file" id="tepnhap" accept=".json,application/json" hidden><div class="haicot" style="margin:0"><button class="nut nhe" data-lam="csvngay">Excel: nhật ký</button><button class="nut nhe" data-lam="csvdong">Excel: từng dòng</button></div></div></div></section>
+      <section class="khoi"><div class="rong"><h2>${hm('saoluu')}Sao lưu</h2><p style="margin-bottom:12px">Trình duyệt có thể tự xóa số liệu của trang lâu ngày không mở. Ghi xong ít phút là máy tự sao một bản để phòng xóa nhầm, và nhắc bạn gửi một tệp qua Zalo để phòng mất máy. ${cd.saoLuu ? 'Lần gần nhất: ' + T.ngayDu(T.homNay(new Date(cd.saoLuu))) + '.' : 'Máy này chưa sao lưu lần nào.'}</p>
+        <div class="xep"><button class="nut" data-lam="saoluu">Gửi tệp sao lưu qua Zalo</button><button class="nut" data-lam="soZalo">${cd.zalo ? 'Zalo người nhận: ' + s(cd.zalo) : 'Ghi số Zalo người nhận'}</button><button class="nut" data-lam="nhaptep">Nhập tệp từ máy khác</button><input type="file" id="tepnhap" accept=".txt,.json,text/plain,application/json" hidden><div class="haicot" style="margin:0"><button class="nut nhe" data-lam="csvngay">Excel: nhật ký</button><button class="nut nhe" data-lam="csvdong">Excel: từng dòng</button></div></div></div></section>
       <section class="khoi"><div class="rong"><h2>${hm('vitri')}Vị trí để xem thời tiết</h2><p style="margin-bottom:12px">${s(cd.noi)}: ${T.viet(cd.lat, 2)}, ${T.viet(cd.lon, 2)}</p><button class="nut" data-lam="vitri">Lấy vị trí ở nền nấm</button><p class="nho" style="margin-top:8px">Vị trí làm tròn khoảng 1 km, lưu trong máy, gửi cho Open-Meteo để hỏi thời tiết và đi kèm link cài sẵn cho người nhà.</p></div></section>
       <section class="khoi"><div class="rong"><h2>${hm('chuong')}Mức cảnh báo</h2><form id="fnguong" class="xep">${N.map(([a, b]) => oSoTron('ng-' + a, b, g[a])).join('')}<button class="nut" type="submit">Lưu mức cảnh báo</button><button class="nut nhe" type="button" data-lam="ngbandau">Về mức ban đầu</button></form><p class="nho" style="margin-top:8px">Mức mô lấy từ Khuyến nông TP.HCM. Mức đêm lạnh, trưa nóng, mưa, gió và độ ẩm là số tạm đặt, sửa theo kinh nghiệm của nhà.</p></div></section>
       <section class="khoi"><div class="rong"><h2>${hm('dienthoai')}Khác</h2><div class="xep">${caiNgay ? '<button class="nut" data-lam="caimay">Cài lên màn hình điện thoại</button>' : '<p>Muốn mở như một ứng dụng: trong menu của trình duyệt chọn “Thêm vào màn hình chính”.</p>'}${con('vu').some(v => v.mau) ? '<button class="nut" data-lam="xoamau">Xóa số mẫu</button>' : '<button class="nut" data-lam="thumau">Xem thử với số mẫu</button>'}<button class="nut do" data-lam="xoahet">Xóa hết số liệu trong máy này</button></div></div></section>`;
@@ -413,7 +423,8 @@ const App = (() => {
       const m = mucThat(), cuoi = Math.max(0, ...m.map(x => x.capNhat || 0)), cho = m.filter(x => x.choGui).length;
       const o = (h, t, c, nut = '') => `<section class="noiluu">${hm(h)}<div><h3>${t}</h3><p>${c}</p>${nut}</div></section>`;
       moTo('Số liệu lưu ở đâu', (tam ? o('gap', 'Trong máy này', 'Trình duyệt này không cho cất dữ liệu, đóng trang là mất số. Hãy tắt chế độ ẩn danh, hoặc mở bằng Chrome hay Safari.') : o('dienthoai', 'Trong máy này', `${m.length ? `Đang giữ ${m.length} mục. Lần lưu cuối lúc ${gioPhut(cuoi)}.` : 'Chưa có số nào.'} Bấm Lưu là số vào đây ngay, mất mạng vẫn lưu được.`))
-        + o('saoluu', 'Tệp sao lưu', `${cd.saoLuu ? 'Lần gần nhất: ' + gioPhut(cd.saoLuu) + '.' : 'Chưa sao lưu lần nào.'} Gửi tệp cho người nhà qua Zalo, đổi máy thì nhập lại được cả ảnh.`, '<button type="button" class="nut" data-lam="saoluu">Gửi tệp sao lưu</button>')
+        + o('saoluu', 'Tệp sao lưu', `${cd.saoLuu ? 'Lần gần nhất: ' + gioPhut(cd.saoLuu) + '.' : 'Chưa sao lưu lần nào.'} Gửi tệp cho người nhà qua Zalo, đổi máy thì nhập lại được cả ảnh.`, '<button type="button" class="nut" data-lam="saoluu">Gửi qua Zalo</button>')
+        + o('thu', 'Bản tự sao trong máy', dsSao.length ? `Ghi xong ít phút là máy tự sao, giữ 7 ngày, không gồm ảnh. Lỡ xóa nhầm hết thì lấy lại ở đây. Bản mới nhất lúc ${gioPhut(dsSao[0].luc)}, có ${dsSao[0].so} mục.` : 'Chưa có. Ghi xong ít phút là máy tự sao, không cần bấm gì.', dsSao.length ? `<button type="button" class="nut nhe" data-lam="laySao" data-id="${s(dsSao[0].ngay)}">Lấy lại bản này</button>` : '')
         + o('gui', 'Google Sheet của nhà', cd.url ? (loiGui ? 'Lần gửi vừa rồi không được: ' + s(loiGui) : cho ? `Còn ${cho} mục chờ gửi. Có mạng là tự gửi.` : 'Đã gửi đủ.') : 'Chưa nối. Nối một lần thì mỗi lần lưu đều tự gửi thêm một bản lên Google.', cd.url ? '<button type="button" class="nut" data-lam="guingay">Gửi ngay</button>' : '<button type="button" class="nut nhe" data-lam="noi">Nối với Google Sheet</button>'), null);
     },
     dongto: () => thuDong(), xoato: async () => { if (!await hoi('Xóa mục này?', 'Xóa', true)) return; const { bang, id } = to.xoa; to.daSua = false; await Kho.xoa(bang, id, cd.nguoi); xongGhi('Đã xóa'); },
@@ -704,7 +715,22 @@ const App = (() => {
     botu(i) { cd.tuRieng = cd.tuRieng.filter((_, k) => k !== +i); luuCD(); giuCuon(ve); bao('Đã bỏ từ này'); },
     guingay: () => dongBo(false),
     taolink() { const g = btoa(unescape(encodeURIComponent(JSON.stringify({ url: cd.url, ma: cd.ma, lat: cd.lat, lon: cd.lon, noi: cd.noi })))); chep(location.href.split('#')[0] + '#caidat=' + g.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), 'Đã chép link. Chỉ gửi cho người trong nhà, vì ai có link cũng ghi được vào sổ.'); },
-    async saoluu() { await napLai(); const o = { loai: 'nam-rom', ban: 1, luc: Date.now(), du: Object.fromEntries(Kho.BANG.filter(b => b !== 'troi').map(b => [b, (d[b] || []).filter(x => !x.mau)])) }; if (await guiTep('nam-rom-' + T.homNay() + '.json', JSON.stringify(o), 'application/json')) { cd.saoLuu = Date.now(); luuCD(); ve(); if (to && $('.noiluu')) LAM.luuDau(); } },
+    async laySao(ngay) {
+      const b = (await Kho.banSao()).find(x => x.ngay === ngay); if (!b) return bao('Không còn bản này');
+      if (!await hoi(`Lấy lại ${b.so} mục từ bản sao lúc ${gioPhut(b.luc)}? Số ghi sau đó vẫn giữ.`, 'Lấy lại')) return;
+      let n = 0; for (const k of Kho.BANG) if (b.du[k]) n += await Kho.gop(k, b.du[k], false);
+      if (to) dongTo(); await napLai(); ve(); bao(n ? `Đã lấy lại ${n} mục` : 'Không thiếu mục nào');
+    },
+    soZalo() {
+      moTo('Zalo người nhận', `<p>Số Zalo của người trong nhà giữ tệp sao lưu. Số này chỉ nằm trong máy này.</p>${oChu('zalo', 'Số điện thoại Zalo', cd.zalo, [], 'inputmode="tel" placeholder="Để trống nếu không cần"')}`,
+        async r => { const so = r.zalo.replace(/[\s.+-]/g, '').replace(/^84(?=\d{9}$)/, '0'); if (so && !/^0\d{9}$/.test(so)) return bao('Số điện thoại cần đủ 10 số, bắt đầu bằng 0'); cd.zalo = so; luuCD(); dongTo(); ve(); bao(so ? 'Đã lưu số Zalo' : 'Đã bỏ số Zalo'); });
+    },
+    async saoluu() { const luc = Date.now(), o = { loai: 'nam-rom', ban: 1, luc, du: Object.fromEntries(Kho.BANG.filter(b => b !== 'troi').map(b => [b, (d[b] || []).filter(x => !x.mau)])) }; 
+      const cach = await guiTep('nam-rom-' + T.homNay() + '.txt', JSON.stringify(o), 'text/plain'); if (!cach) return; // đuôi txt vì trình duyệt không cho chia sẻ tệp json
+      cd.saoLuu = luc; luuCD(); ve();
+      if (cach === 'gui') { if (to && $('.noiluu')) LAM.luuDau(); return bao('Đã gửi tệp sao lưu'); }
+      moTo('Gửi tệp qua Zalo', `<p>Máy này không mở thẳng Zalo được, nên tệp <b>nam-rom-${T.homNay()}.txt</b> đã nằm trong mục Tải về.</p><p>Mở Zalo, chọn người nhận, bấm nút đính kèm, chọn Tài liệu rồi chọn tệp đó.</p>${cd.zalo ? `<a class="nut to" href="https://zalo.me/${s(cd.zalo)}" target="_blank" rel="noopener noreferrer">Mở Zalo người nhận</a>` : '<button type="button" class="nut" data-lam="soZalo">Ghi số Zalo người nhận</button>'}`, null);
+    },
     nhaptep: () => $('#tepnhap').click(),
     vitri() {
       if (!navigator.geolocation) return bao('Máy này không cho lấy vị trí');
@@ -714,7 +740,7 @@ const App = (() => {
     async caimay() { caiNgay.prompt(); await caiNgay.userChoice; caiNgay = null; ve(); },
     async thumau() { const m = SoMau.tao(T.homNay(), !!window.BAN_XEM_THU); for (const b of Object.keys(m)) if (m[b].length) await Kho.ghiTho(b, m[b]); vuXem = 'mau-vu-v2'; man = 'homnay'; await napLai(); ve(); scrollTo(0, 0); },
     async xoamau() { if (!await hoi('Xóa hết số mẫu? Số thật của nhà vẫn còn nguyên.', 'Xóa số mẫu', true)) return; await Kho.xoaMau(); vuXem = null; man = 'homnay'; await napLai(); ve(); bao('Đã xóa số mẫu'); },
-    async xoahet() { if (!await hoi('Xóa hết số liệu trong máy này? Không lấy lại được nếu chưa sao lưu.', 'Xóa hết', true)) return; await Kho.xoaSach(); vuXem = null; cd.moc = 0; luuCD(); await napLai(); ve(); bao('Đã xóa'); },
+    async xoahet() { if (!await hoi('Xóa hết số liệu trong máy này? Ảnh chưa gửi sao lưu sẽ mất. Số thì máy còn giữ bản tự sao 7 ngày.', 'Xóa hết', true)) return; await tuSao(); await Kho.xoaSach(); vuXem = null; cd.moc = 0; luuCD(); await napLai(); ve(); bao('Đã xóa'); },
     noi_bat: () => batNoi(),
     xemTroi() { $('#muctroi')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); },
     async layTroi() { if (navigator.onLine === false) return bao('Đang mất mạng. Có mạng lại sẽ tự cập nhật.'); if (dangTroi) return bao('Đang lấy thời tiết, chờ một chút'); bao(await layTroi(true) ? 'Đã cập nhật thời tiết' : `Chưa lấy được thời tiết. ${loiTroi}. Thử lại sau ít phút.`); },
@@ -945,11 +971,11 @@ const App = (() => {
     window.addEventListener('popstate', e => { if (to) thuDong(true); else if (man === 'album' && !e.state?.album) { man = tuAlbum; ve(); scrollTo(0, cuonCu); } });
     window.addEventListener('online', () => { dongBo(true); layTroi(); });
     setInterval(() => { if (!document.hidden) layTroi(); }, 3e5);
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { dungNoi(); luuNhap(); return; } if (!to) giuCuon(ve); dongBo(true); layTroi(); boDauChup(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { dungNoi(); luuNhap(); if (henSao) tuSao(); return; } if (!to) giuCuon(ve); dongBo(true); layTroi(); boDauChup(); });
     window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); caiNgay = e; if (man === 'caidat') ve(); });
   }
   async function batDau() {
-    docCD(); tam = (await Kho.mo()).tam; await napLai(); ganSuKien(); ve();
+    docCD(); tam = (await Kho.mo()).tam; await napLai(); await xemSao(); Kho.khiGhi = () => { clearTimeout(henSao); henSao = setTimeout(() => tuSao(true), CHOSAO); }; ganSuKien(); ve();
     try { navigator.storage?.persist?.(); } catch (e) { }
     if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.BAN_XEM_THU) {
       const cu = navigator.serviceWorker.controller; // có bản mới thì tự tải lại, trừ khi đang nhập dở
@@ -957,6 +983,7 @@ const App = (() => {
       navigator.serviceWorker.register('sw.js').catch(() => { });
     }
     kiemDangChup(); await linkCaiDat(); layTroi(); dongBo(true);
+    if (mucThat().some(x => (x.capNhat || 0) > (dsSao[0]?.luc || 0))) setTimeout(() => tuSao(true), 5000); // lần trước điện thoại tắt hẳn trước khi kịp tự sao
   }
   return { batDau, LAM, ve, dongBo, layTroi, get d() { return d; }, get cd() { return cd; }, csvNgay, csvDong, tomTat, vuNay, nhapTep };
 })();
