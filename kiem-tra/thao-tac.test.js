@@ -315,3 +315,38 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 750]]) test(`Giao diện ${w
   }
   await p.click('#nav [data-man=homnay]'); await moGhi(); assert.ok(await p.evaluate(() => document.querySelector('#to input[type=date]').offsetWidth) >= 160, 'ô ngày bị cắt mất năm');
 });
+test('Lưu: đang nhập mà máy tắt trang thì mở lại nhập tiếp được, lưu xong thì hết nhắc', async () => {
+  await p.click('.o1[data-lam=ghiHai]'); await p.fill('#kg', '7'); await p.selectOption('#dongId', { label: 'Dòng 3' }); await p.fill('#ghiChu', 'nấm to'); await taiLai();
+  assert.equal((await con('hai')).length, 0); assert.match(await p.textContent('.nhapdo'), /chưa lưu/); await p.click('[data-lam=nhapTiep]');
+  assert.equal(await p.inputValue('#kg'), '7'); assert.equal(await p.inputValue('#ghiChu'), 'nấm to'); await luu();
+  const h = await con('hai'); assert.equal(h.length, 1); assert.equal(h[0].dong, '3'); assert.equal(await p.locator('.nhapdo').count(), 0); await taiLai(); assert.equal(await p.locator('.nhapdo').count(), 0);
+});
+test('Lưu: Ghi số nhập dở lấy lại đúng dòng, đúng số, bấm cộng trừ cũng được giữ', async () => {
+  await moGhi(); await p.selectOption('#dongId', { label: 'Dòng 2' }); await p.click('[data-tang=moSang][data-b="1"]'); await p.fill('#tuoi', '3'); const so = await p.inputValue('#moSang'); await taiLai(); await p.click('[data-lam=nhapTiep]');
+  assert.equal(await p.inputValue('#moSang'), so); assert.equal(await p.inputValue('#tuoi'), '3'); await luu(); const n = await con('nhatky'); assert.equal(n.length, 1); assert.equal(n[0].dong, '2');
+});
+test('Lưu: câu nói dở lấy lại được, bấm Bỏ thì thôi nhắc', async () => {
+  await batDauNoi(); await p.fill('#cauNoi', 'dòng 3 hái 5 ký'); await taiLai(); await p.click('[data-lam=nhapTiep]'); assert.equal(await p.inputValue('#cauNoi'), 'dòng 3 hái 5 ký'); assert.match(await p.textContent('#hieu'), /3/);
+  await taiLai(); await p.click('[data-lam=boNhap]'); assert.equal(await p.locator('.nhapdo').count(), 0); await taiLai(); assert.equal(await p.locator('.nhapdo').count(), 0);
+});
+test('Lưu: đóng tờ và chọn không lưu thì không nhắc lại', async () => {
+  await p.click('.o1[data-lam=ghiHai]'); await p.fill('#kg', '7'); await p.click('[data-lam=dongto]'); await p.click('#hoi [data-v="1"]'); await taiLai(); assert.equal(await p.locator('.nhapdo').count(), 0);
+});
+test('Lưu: điện thoại cắt kết nối kho thì tự nối lại, vẫn lưu được', async () => {
+  await p.click('.o1[data-lam=ghiHai]'); await p.fill('#kg', '5');
+  await p.evaluate(() => { const g = IDBDatabase.prototype.transaction; let cu = null; IDBDatabase.prototype.transaction = function (...a) { cu ||= this; if (this === cu) throw new DOMException('mất', 'InvalidStateError'); return g.apply(this, a); }; });
+  await luu(); assert.equal((await con('hai')).length, 1);
+});
+test('Lưu: máy đầy thì nói rõ, số vừa nhập còn nguyên', async () => {
+  await p.click('.o1[data-lam=ghiHai]'); await p.fill('#kg', '5'); await p.evaluate(() => { IDBObjectStore.prototype.put = () => { throw new DOMException('x', 'QuotaExceededError'); }; });
+  await p.click('#to button[type=submit]'); await p.waitForSelector('#bao:not([hidden])'); assert.match(await p.textContent('#bao'), /Chưa lưu được.*hết chỗ.*còn nguyên/); assert.equal(await p.inputValue('#kg'), '5');
+});
+test('Lưu: bấm dòng trạng thái thì biết số nằm ở đâu, lâu chưa sao lưu thì nhắc', async () => {
+  assert.match(await p.textContent('.dau .tt'), /Đã lưu trong máy/); assert.equal(await p.locator('.nhacsao').count(), 0);
+  await p.click('.dau .tt'); const c = await p.textContent('#to'); assert.match(c, /Trong máy này/); assert.match(c, /Tệp sao lưu/); assert.match(c, /Google Sheet/); await p.click('[data-lam=dongto]');
+  await p.evaluate(async () => { for (const x of await Kho.tatCa('dong')) await Kho.ghiTho('dong', [{ ...x, capNhat: Date.now() - 9 * 864e5 }]); }); await taiLai(); assert.match(await p.textContent('.nhacsao'), /sao lưu/i);
+  const [t] = await Promise.all([p.waitForEvent('download'), p.click('.nhacsao [data-lam=saoluu]')]); assert.match(t.suggestedFilename(), /\.json$/); await p.waitForSelector('.nhacsao', { state: 'detached' });
+});
+test('Lưu: chưa có vụ nào mà đang tạo vụ dở thì cũng lấy lại được', async () => {
+  await p.evaluate(() => Kho.xoaSach()); await taiLai(); await p.evaluate(() => App.LAM.moVu()); await p.fill('#ten', 'Vụ Tết'); await taiLai(); await p.click('[data-lam=nhapTiep]'); assert.equal(await p.inputValue('#ten'), 'Vụ Tết');
+});

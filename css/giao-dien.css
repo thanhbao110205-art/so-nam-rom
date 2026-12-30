@@ -449,7 +449,9 @@ nav.duoi button[aria-current=page] span{background:var(--lanhat);border-radius:1
 .maubao .rong{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:8px;padding-bottom:8px;font-size:16px}
 .maubao button{background:none;border:0;color:var(--rom);font-weight:600;min-height:44px;flex:none}
 .tt{display:flex;align-items:center;gap:8px;font-size:15px}
-.tt i{width:11px;height:11px;border-radius:50%;background:var(--la);flex:none}
+button.tt{min-height:44px;border:0;background:none;padding:0;color:inherit;text-align:left;line-height:1.25;text-decoration:underline;text-underline-offset:3px}
+.tt i{width:14px;height:14px;border-radius:50%;background:var(--la);border:2px solid #fff;flex:none}
+.nhapdo,.nhacsao{line-height:1.4}.noiluu{display:grid;grid-template-columns:52px minmax(0,1fr);gap:14px;padding-bottom:18px;border-bottom:1.500px solid var(--vien)}.noiluu:last-child{border:0}.noiluu>.hm{width:52px;height:52px}.noiluu .nut{margin-top:10px}
 .tt.cho i{background:#fff;border:3px solid var(--nau)}
 @media (min-width:700px){.anhds{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media (prefers-reduced-motion:no-preference){.micto.dang{animation:nhip .9s ease-in-out infinite alternate}@keyframes nhip{to{box-shadow:0 0 0 20px #ffe1d7}}.gonlai .micto.dang{animation-name:nhip2}@keyframes nhip2{to{box-shadow:0 0 0 6px #ffc9b8}}.xongro>.hm{animation:bat .35s ease-out}@keyframes bat{from{transform:scale(.4)}70%{transform:scale(1.12)}}#to{animation:len .18s ease-out}@keyframes len{from{transform:translateY(24px);opacity:.4}}}
@@ -484,6 +486,7 @@ nav.duoi button{font-size:13px;letter-spacing:-.015em}nav.duoi button[aria-curre
 @media (max-width:349px){
 .rong{padding:0 14px}.chon{margin:0 -14px;padding:2px 14px 8px;scroll-padding:0 14px}
 .noito small{font-size:15px}
+nav.duoi button{padding-left:0;padding-right:0;letter-spacing:-.03em}nav.duoi button[aria-current=page] span{padding:0}
 .nutlua button{font-size:15px}
 }
 /* Xoay ngang: thanh dưới và nút Lưu thấp lại, nhường chỗ cho nội dung */

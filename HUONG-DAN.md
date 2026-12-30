@@ -51,6 +51,13 @@ Trên iPhone, ứng dụng ở màn hình chính có bộ nhớ riêng với Saf
 
 Lần đầu điện thoại sẽ hỏi quyền dùng micro, chọn **Cho phép**.
 
+### Số liệu được lưu thế nào
+
+- Bấm **Lưu** (hoặc **OK**) là số vào bộ nhớ điện thoại ngay, mất mạng vẫn lưu được. Máy chỉ báo "Đã lưu" khi số đã cất xong.
+- Đang nhập mà điện thoại tắt trang, trang **Hôm nay** sẽ hiện **Có số nhập dở, chưa lưu**. Bấm **Nhập tiếp** để lấy lại. Bản nhập dở giữ 3 ngày.
+- Bấm dòng **Đã lưu trong máy** ở góc trên để xem số đang nằm ở những đâu.
+- Chưa nối Google Sheet thì quá 7 ngày không sao lưu, máy sẽ nhắc. Bấm **Gửi tệp sao lưu**, gửi qua Zalo cho người nhà. Đổi máy thì vào **Cài đặt**, bấm **Nhập tệp từ máy khác**.
+
 ### Dạy máy một từ
 
 Máy biết sẵn nhiều chữ hay bị nghe sai theo giọng miền Nam: gom là rơm, mail là meo, gạ là rạ, chấu là trấu, vòng 3 là dòng 3. Gặp chữ khác thì có hai cách:
