@@ -318,7 +318,7 @@ test('Album: bấm nút lùi của điện thoại thì về lại màn hình tr
 for (const [w, h] of [[320, 568], [360, 640], [390, 750]]) test(`Giao diện ${w}x${h}: không tràn, không đè, không cắt chữ`, async () => {
   await p.setViewportSize({ width: w, height: h });
   const rong = () => p.evaluate(() => document.documentElement.scrollWidth);
-  for (const k of ['homnay', 'vu', 'ketqua', 'tailieu', 'caidat']) {
+  for (const k of ['homnay', 'noiky', 'vu', 'ketqua', 'tailieu', 'caidat']) {
     await p.click(`#nav [data-man=${k}]`); assert.ok(await rong() <= w, k + ' tràn ngang');
     if (k === 'homnay') assert.ok(await p.evaluate(() => { const o = document.querySelector('.haidau h1'); return o.offsetHeight < parseFloat(getComputedStyle(o).fontSize) * 1.6 && o.scrollWidth <= o.clientWidth + 1; }), 'Ngày 13 phải nằm một hàng');
     if (k === 'homnay' && h >= 640) assert.ok(await p.evaluate(() => document.querySelector('.luoi .o1:nth-child(2)').getBoundingClientRect().bottom <= document.querySelector('nav.duoi').getBoundingClientRect().top), 'hàng nút đầu phải thấy trọn, khỏi cuộn');
@@ -432,4 +432,27 @@ test('Bộ nghe: tải hỏng thì nói rõ và cho tải lại', async () => {
 test('Bộ nghe: chọn được cách nghe trong Cài đặt', async () => {
   await giaBoNghe(false); await p.click('#nav [data-man=caidat]'); await p.click('.cachnghe [data-lam=taiNghe]'); await p.waitForFunction(() => window.taiXong); await p.evaluate(() => window.taiXong());
   await p.waitForSelector('.cachnghe [data-lam=ngheGoogle]'); assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('nam-caidat')).cachNghe), 'may'); await p.click('.cachnghe [data-lam=ngheGoogle]'); assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('nam-caidat')).cachNghe), '');
+});
+/* Nhật ký nói và tập cho máy nghe */
+const noiRa = async chu => { if (!/Nói xong/.test(await p.textContent('#nutnoi'))) await p.click('#nutnoi'); await p.evaluate(t => { const x = [{ transcript: t }]; x.isFinal = true; window.may.onresult({ results: [x] }); }, chu); await p.click('#nutnoi'); await p.waitForFunction(() => /Nghe xong/.test(document.querySelector('#nghe').textContent)); };
+test('Nhật ký: nằm cạnh Hôm nay, lưu lời nói thì hiện theo ngày, kèm câu máy nghe khi đã sửa', async () => {
+  assert.deepEqual((await p.locator('#nav button').allTextContents()).slice(0, 2), ['Hôm nay', 'Nhật ký']);
+  await p.evaluate(() => App.LAM.thumau()); await taiLai(); await batDauNoi(); await noiRa('rơm khô quéo'); await p.fill('#cauNoi', 'rơm khô'); await luu(); await p.click('#hoi button[data-v=""]');
+  await p.click('#nav [data-man=noiky]'); const c = await p.textContent('#man'); assert.match(c, /Hôm nay/); assert.equal(await p.textContent('.nhatnoi q'), 'rơm khô'); assert.match(c, /Máy nghe: “rơm khô quéo”/);
+  await taiLai(); await p.click('#nav [data-man=noiky]'); assert.equal(await p.textContent('.nhatnoi q'), 'rơm khô');
+});
+test('Nhật ký: bỏ lần ghi vừa rồi thì câu đó cũng rời nhật ký', async () => {
+  await p.evaluate(() => App.LAM.thumau()); await taiLai(); await p.click('[data-lam=noiGhi]'); await p.fill('#cauNoi', 'mưa lớn'); await luu(); await p.click('#hoi button[data-v]:not([data-v=""])');
+  await p.click('#nav [data-man=noiky]'); assert.equal(await p.locator('.nhatnoi q').count(), 0);
+});
+test('Tập cho máy nghe: nghe sai thì dạy một lần, lần sau nghe đúng', async () => {
+  await mayNghe(); await p.click('#nav [data-man=noiky]'); await p.fill('#cauMoi', 'thấy nụ dòng một'); await p.click('[data-lam=themCau]'); await p.click('[data-lam=tap][data-id="0"]');
+  assert.match(await p.textContent('#to'), /thấy nụ dòng một/); await noiRa('thấy mù dòng một'); assert.match(await p.textContent('#kq'), /Chưa đúng/);
+  await p.click('[data-lam=dayMay]'); assert.match(await p.textContent('#kq'), /Đã nhớ/);
+  await noiRa('thấy mù dòng một'); assert.match(await p.textContent('#kq'), /Nghe đúng/); assert.equal(await p.inputValue('#cauNoi'), 'thấy nụ dòng một');
+  await p.click('#to [data-lam=dongto]'); assert.match(await p.textContent('#man'), /Đã nghe đúng/); assert.equal(await p.locator('.nhapdo').count(), 0);
+  assert.deepEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('nam-caidat')).cauTap.map(x => x.c)), ['thấy nụ dòng một']);
+});
+test('Tập cho máy nghe: có sẵn vài câu, bỏ được câu không dùng', async () => {
+  await p.click('#nav [data-man=noiky]'); const n = await p.locator('[data-lam=tap]').count(); assert.ok(n >= 4); await p.click('[data-lam=boCau][data-id="0"]'); assert.equal(await p.locator('[data-lam=tap]').count(), n - 1);
 });

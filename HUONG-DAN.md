@@ -59,6 +59,18 @@ Trên Android phải cho dùng micro ở **ba chỗ**: trang web, ứng dụng *
 
 Có máy, nhất là máy nội địa Trung Quốc, nghe được tiếng mà Google không trả chữ về. Vào **Cài đặt**, mục **Cách nghe giọng nói**, bấm **Tải bộ nghe riêng** (khoảng 35 MB, một lần, nên dùng wifi). Tải xong thì nói được cả khi mất mạng, tiếng nói không gửi đi đâu. Khác với Google: nói hết câu, im 2 giây thì chữ mới hiện. Bộ nghe nằm trong thư mục `nghe/`, giấy phép ghi ở `nghe/GIAY-PHEP.txt` (chỉ dùng phi thương mại).
 
+### Nhật ký nói và tập cho máy nghe
+
+Nút **Nhật ký** cạnh **Hôm nay** ghi lại từng câu đã lưu, theo ngày: câu máy nghe và những gì đã ghi vào sổ.
+
+Dạy máy quen giọng nhà:
+1. Vào **Nhật ký**, mục **Tập cho máy nghe**. Thêm câu cha mẹ hay nói.
+2. Bấm vào câu đó, để cha mẹ đọc.
+3. Máy nghe sai thì bấm **Dạy máy**, rồi đọc lại. Máy còn nghe kiểu khác thì dạy tiếp, vài lần là quen.
+4. Câu trong nhật ký bị nghe sai thì bấm **Máy nghe sai câu này**, sửa lại cho đúng.
+
+Máy không học lại giọng nói. Máy chỉ nhớ "nghe thế này thì hiểu là thế kia", và không bao giờ tự đổi con số. Nhật ký và những gì đã dạy nằm trong máy đó, không theo tệp sao lưu sang máy khác.
+
 ### Số liệu được lưu thế nào
 
 - Bấm **Lưu** (hoặc **OK**) là số vào bộ nhớ điện thoại ngay, mất mạng vẫn lưu được. Máy chỉ báo "Đã lưu" khi số đã cất xong.

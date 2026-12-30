@@ -5,12 +5,12 @@ const App = (() => {
   const T = TienIch, H = HinhVe, s = T.sach, ic = H.icon, hm = HinhMau.ve, $ = q => document.querySelector(q);
 
   /* Số phiên bản hiện trong Cài đặt. Phải trùng số ở dòng BAN trong sw.js, có bài kiểm tra canh việc này */
-  const PHIENBAN = { so: 20, ngay: '30/12/2026' };
+  const PHIENBAN = { so: 21, ngay: '30/12/2026' };
 
   /* ---------- 1. TRẠNG THÁI ---------- */
   let man = 'homnay', vuXem = null, d = {}, tam = false, dangGui = false, loiGui = '', caiNgay = null, dangTroi = false, loiTroi = '', tim = '', albVu = '', albXem = 'lua', nhomTL = -1, nganTL = 'kn', yeuTo = 'luoi';
   const NOI0 = 'Cần Thơ (mặc định)';
-  const CD0 = { nguoi: '', url: '', ma: '', moc: 0, lat: 10.03, lon: 105.78, noi: NOI0, nguong: {}, saoLuu: 0, zalo: '', docLai: true, tuRieng: [], cachNghe: '' }; // tuRieng: những từ máy hay nghe sai ở nhà này, dạng [máy nghe, đúng là]
+  const CD0 = { nguoi: '', url: '', ma: '', moc: 0, lat: 10.03, lon: 105.78, noi: NOI0, nguong: {}, saoLuu: 0, zalo: '', docLai: true, tuRieng: [], cachNghe: '', cauTap: [], boCau: [], cauDung: [] }; // tuRieng: những từ máy hay nghe sai ở nhà này, dạng [máy nghe, đúng là]
   let cd = { ...CD0 };
   const docCD = () => { try { cd = { ...CD0, ...JSON.parse(localStorage.getItem('nam-caidat') || '{}') }; } catch (e) { } };
   const luuCD = () => { try { localStorage.setItem('nam-caidat', JSON.stringify(cd)); } catch (e) { } };
@@ -409,7 +409,28 @@ const App = (() => {
       <section class="khoi"><div class="rong"><h2>${hm('dienthoai')}Khác</h2><div class="xep"><button class="nut" data-lam="xemBan">Kiểm tra bản mới</button>${caiNgay ? '<button class="nut" data-lam="caimay">Cài lên màn hình điện thoại</button>' : '<p>Muốn mở như một ứng dụng: trong menu của trình duyệt chọn “Thêm vào màn hình chính”.</p>'}${con('vu').some(v => v.mau) ? '<button class="nut" data-lam="xoamau">Xóa số mẫu</button>' : '<button class="nut" data-lam="thumau">Xem thử với số mẫu</button>'}<button class="nut do" data-lam="xoahet">Xóa hết số liệu trong máy này</button></div></div></section>`;
   }
 
-  const MAN = { homnay: [veHomNay, 'nha', 'Hôm nay'], vu: [veVu, 'caynam', 'Vụ nấm'], ketqua: [veTongKet, 'bieudo', 'Tổng kết'], tailieu: [veTaiLieu, 'sach', 'Tài liệu'], caidat: [veCaiDat, 'rang', 'Cài đặt'] };
+  /* NHẬT KÝ NÓI: mỗi câu đã lưu, máy nghe ra sao, và chỗ tập cho máy quen giọng nhà */
+  const layKy = () => { try { return JSON.parse(localStorage.getItem('nam-noiky')) || []; } catch (e) { return []; } };
+  const luuKy = ds => { try { localStorage.setItem('nam-noiky', JSON.stringify(ds)); } catch (e) { } };
+  function ghiKy(cau, may, hieu) { if (!cau) return ''; const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5); luuKy(TapNghe.them(layKy(), { id, luc: Date.now(), nguoi: cd.nguoi, cau, may: may || '', hieu })); return id; }
+  const dsCau = () => [...cd.cauTap.map(x => x.c), ...TapNghe.CAU.filter(c => !cd.boCau.includes(c) && !cd.cauTap.some(x => x.c === c))];
+  const themCauTap = c => { if (!cd.cauTap.some(x => x.c === c)) cd.cauTap = [{ c }, ...cd.cauTap].slice(0, 60); cd.boCau = cd.boCau.filter(x => x !== c); luuCD(); };
+  function veNoiKy() {
+    const nay = T.homNay(), ngay = TapNghe.theoNgay(layKy(), t => T.homNay(new Date(t)));
+    return `${dauPhu('lanhat', 'ghi', 'Nhật ký nói', 'Xem máy đã nghe gì mỗi ngày')}
+      <section class="khoi"><div class="rong"><h2>${hm('mic')}Tập cho máy nghe</h2><p style="margin-bottom:12px">Bấm một câu rồi đọc. Máy nghe sai thì bấm <b>Dạy máy</b>, lần sau máy sẽ nhớ. Thêm những câu cha mẹ hay nói nhất.</p>
+        <ul class="cautap">${dsCau().map((c, i) => `<li><button class="nut" data-lam="tap" data-id="${i}">${s(c)}${cd.cauDung.includes(c) ? '<small>Đã nghe đúng</small>' : ''}</button><button class="nut nhe" data-lam="boCau" data-id="${i}" aria-label="Bỏ câu ${s(c)}">Bỏ</button></li>`).join('')}</ul>
+        <label class="ov">Thêm câu cha mẹ hay nói<input class="o" id="cauMoi" autocomplete="off" placeholder="Ví dụ: dòng ba bị mốc xanh"></label><button class="nut" data-lam="themCau">Thêm câu này</button></div></section>
+      <section class="khoi"><div class="rong nhatnoi"><h2>${hm('lich')}Đã nói</h2>${ngay.length ? ngay.map(([n, ds]) => `<h3>${n === nay ? 'Hôm nay' : n === T.congNgay(nay, -1) ? 'Hôm qua' : T.ngayDu(n)}</h3><ul>${ds.map(x => `<li><small>${new Date(x.luc).toTimeString().slice(0, 5)}${x.nguoi ? ', ' + s(x.nguoi) : ''}</small><q>${s(x.cau)}</q>${x.may && TapNghe.gon(x.may) !== TapNghe.gon(x.cau) ? `<small>Máy nghe: “${s(x.may)}”</small>` : ''}${x.hieu?.length ? `<small>Đã ghi: ${s(x.hieu.join('; '))}</small>` : ''}<button class="nut nhe" data-lam="dayCau" data-id="${x.id}">Máy nghe sai câu này</button></li>`).join('')}</ul>`).join('') : '<p>Chưa có câu nào. Bấm Nói để ghi ở trang Hôm nay, lưu xong câu đó sẽ hiện ở đây.</p>'}</div></section>`;
+  }
+  /* Sau khi đọc một câu tập: so với câu đúng rồi cho dạy */
+  function chamCau(cau) {
+    const o = $('#cauNoi'), kq = $('#kq'), may = o.value; if (!kq) return;
+    if (TapNghe.dung(may, cau)) { if (!cd.cauDung.includes(cau)) { cd.cauDung = [...cd.cauDung, cau].slice(-80); luuCD(); } kq.innerHTML = '<p class="caudoc" style="color:var(--noi)">Nghe đúng rồi</p>'; return; }
+    to.mayNghe = may; kq.innerHTML = `<p class="nghe loi">Chưa đúng. Bấm Dạy máy, rồi đọc lại câu này.</p><button type="button" class="nut to" data-lam="dayMay">Dạy máy</button>`;
+  }
+
+  const MAN = { homnay: [veHomNay, 'nha', 'Hôm nay'], noiky: [veNoiKy, 'ghi', 'Nhật ký'], vu: [veVu, 'caynam', 'Vụ nấm'], ketqua: [veTongKet, 'bieudo', 'Tổng kết'], tailieu: [veTaiLieu, 'sach', 'Tài liệu'], caidat: [veCaiDat, 'rang', 'Cài đặt'] };
   function ve() {
     $('#man').innerHTML = bangMau() + (man === 'album' ? veAlbum : MAN[man][0])();
     $('#nav').innerHTML = Object.entries(MAN).map(([k, [, i, t]]) => `<button data-man="${k}" ${k === (man === 'album' ? 'vu' : man) ? 'aria-current="page"' : ''}>${hm(i)}<span>${t}</span></button>`).join('');
@@ -451,6 +472,7 @@ const App = (() => {
           if (!coGi && !T.so(hai)) return bao('Chưa nhập gì để lưu');
           if (coGi) await Kho.ghi('nhatky', { ...(cu || {}), ...nk, vuId: v.id }, cd.nguoi);
           if (T.so(hai)) await Kho.ghi('hai', { vuId: v.id, dongId: nk.dongId, ngay: nk.ngay, kg: hai, loai: '', gia: '' }, cd.nguoi);
+          if ($('#cauNoi')?.value.trim()) ghiKy($('#cauNoi').value.trim(), to.mayNghe, []);
           xongGhi('Đã lưu');
         }, { xoa: cu && id ? { bang: 'nhatky', id: cu.id } : null });
       const c = $('#cauNoi'), f = $('#to form'); c.addEventListener('input', () => dienTuCau(c.value));
@@ -510,9 +532,10 @@ const App = (() => {
           }
           const hoc = to.mayNghe ? TuMienNam.hoc(to.mayNghe, cau) : [], tuCu = cd.tuRieng; if (hoc.length) nhoTu(hoc);
           if (vuMoi && v) vuXem = vuMoi.id;
+          const ky = ghiKy(cau, to.mayNghe, [...vs.map(docViec), ...ds.map(docMon)]);
           dongTo(); await napLai(); ve(); dongBo(true);
           const ke = [...vs.map(x => [HVIEC(x), docViec(x)]), ...ds.map(x => [HMON(x), docMon(x) + (veCu.has(x) ? ', ' + v.ten : '')]), ...hoc.map(([a, b]) => ['mic', `Nhớ rồi: nghe “${a}” hiểu là “${b}”`])], so = ds.length + vs.length;
-          xongRo(so ? `Đã lưu ${so} món` : 'Đã lưu lời nói', ke, async () => { for (const [b, id, c] of hoan.reverse()) if (c) await Kho.ghi(b, c, c.nguoi); else await Kho.xoa(b, id, cd.nguoi); if (vuMoi && v) vuXem = v.id; if (hoc.length) { cd.tuRieng = tuCu; luuCD(); } await napLai(); ve(); bao('Đã bỏ lần ghi vừa rồi'); dongBo(true); });
+          xongRo(so ? `Đã lưu ${so} món` : 'Đã lưu lời nói', ke, async () => { for (const [b, id, c] of hoan.reverse()) if (c) await Kho.ghi(b, c, c.nguoi); else await Kho.xoa(b, id, cd.nguoi); if (vuMoi && v) vuXem = v.id; if (hoc.length) { cd.tuRieng = tuCu; luuCD(); } luuKy(layKy().filter(y => y.id !== ky)); await napLai(); ve(); bao('Đã bỏ lần ghi vừa rồi'); dongBo(true); });
         }, { nut: 'OK, lưu', ngheXong: () => { $('#hieu').scrollIntoView?.({ block: 'center', behavior: 'smooth' }); const c = [...[...viec.values()].filter(x => !x.bo).map(docViec), ...[...mon.values()].filter(x => !x.bo).map(docMon)]; docTo2(c.length ? c.join('. ').replace(/(\d),(\d)/g, '$1 phẩy $2') + '. Đúng thì bấm OK.' : ''); } });
 
       const TEN = { moSang: 'Mô sáng', moChieu: 'Mô chiều', am: 'Bóp rơm', tuoi: 'Tưới', mua: 'Mưa', hai: 'Hái', laThuong: 'Thấy', ngoaiSang: 'Ngoài trời sáng', ngoaiChieu: 'Ngoài trời chiều', amSang: 'Độ ẩm sáng', amChieu: 'Độ ẩm chiều', nhietU: 'Đống ủ', phRom: 'pH rơm', phNuoc: 'pH nước', manNuoc: 'Nước mặn' };
@@ -753,8 +776,24 @@ const App = (() => {
     async caimay() { caiNgay.prompt(); await caiNgay.userChoice; caiNgay = null; ve(); },
     async thumau() { const m = SoMau.tao(T.homNay(), !!window.BAN_XEM_THU); for (const b of Object.keys(m)) if (m[b].length) await Kho.ghiTho(b, m[b]); vuXem = 'mau-vu-v2'; man = 'homnay'; await napLai(); ve(); scrollTo(0, 0); },
     async xoamau() { if (!await hoi('Xóa hết số mẫu? Số thật của nhà vẫn còn nguyên.', 'Xóa số mẫu', true)) return; await Kho.xoaMau(); vuXem = null; man = 'homnay'; await napLai(); ve(); bao('Đã xóa số mẫu'); },
-    async xoahet() { if (!await hoi('Xóa hết số liệu trong máy này? Ảnh chưa gửi sao lưu sẽ mất. Số thì máy còn giữ bản tự sao 7 ngày.', 'Xóa hết', true)) return; await tuSao(); await Kho.xoaSach(); vuXem = null; cd.moc = 0; luuCD(); await napLai(); ve(); bao('Đã xóa'); },
-    noi_bat: () => batNoi(),
+    async xoahet() { if (!await hoi('Xóa hết số liệu trong máy này? Ảnh chưa gửi sao lưu sẽ mất. Số thì máy còn giữ bản tự sao 7 ngày.', 'Xóa hết', true)) return; await tuSao(); await Kho.xoaSach(); luuKy([]); vuXem = null; cd.moc = 0; luuCD(); await napLai(); ve(); bao('Đã xóa'); },
+    noi_bat() { if (to?.tap && !nghe) { $('#cauNoi').value = ''; $('#kq').innerHTML = ''; } batNoi(); },
+    themCau() { const c = $('#cauMoi').value.trim().toLowerCase(); if (c.length < 3) return bao('Gõ câu cha mẹ hay nói vào ô trước'); themCauTap(c); giuCuon(ve); bao('Đã thêm. Bấm vào câu để tập.'); },
+    boCau(i) { const c = dsCau()[+i]; cd.cauTap = cd.cauTap.filter(x => x.c !== c); if (TapNghe.CAU.includes(c)) cd.boCau = [...cd.boCau, c]; luuCD(); giuCuon(ve); },
+    tap(i) {
+      const cau = dsCau()[+i]; if (!cau) return;
+      moTo('Tập cho máy nghe', `<p style="text-align:center">Bấm nút rồi đọc to câu này:</p><p class="caudoc">${s(cau)}</p><div class="noi lon"><button type="button" class="micto" data-lam="noi_bat" id="nutnoi">${hm('noi')}<span>Bấm để nói</span></button><p id="nghe" class="nghe" aria-live="polite"></p><label class="nho" for="cauNoi">Máy nghe được</label><textarea class="o" id="cauNoi" rows="2" readonly></textarea></div><div id="kq"></div>`,
+        null, { tap: cau, ngheXong: () => chamCau(cau), khiDong: () => giuCuon(ve) });
+    },
+    dayMay() {
+      const cau = to.tap, hoc = TapNghe.luat(to.mayNghe, cau); if (hoc.length) nhoTu(hoc); themCauTap(cau);
+      $('#kq').innerHTML = `<p class="nghe">Đã nhớ. ${hoc.length ? hoc.map(([a, b]) => `Nghe “${s(a)}” sẽ hiểu là “${s(b)}”.`).join(' ') : 'Chỗ sai là con số hoặc chỉ có một chữ nên máy không nhớ, để khỏi sửa bậy. Thử đọc lại chậm và rõ.'} Bấm nút micro đọc lại để kiểm tra.</p>`;
+    },
+    dayCau(id) {
+      const x = layKy().find(y => y.id === id); if (!x) return;
+      moTo('Dạy máy câu này', `<p>Máy đã nghe: <b>“${s(x.may || x.cau)}”</b></p>${oDai('dung', 'Câu đúng là', x.cau, 'Sửa lại cho đúng lời cha mẹ nói')}`,
+        async r => { const c = (r.dung || '').trim().toLowerCase(); if (!c) return bao('Điền câu đúng'); const hoc = TapNghe.luat(x.may || x.cau, c); if (hoc.length) nhoTu(hoc); themCauTap(c); dongTo(); ve(); bao(hoc.length ? 'Đã nhớ cách nghe này' : 'Đã thêm câu vào phần Tập cho máy nghe'); }, { nut: 'Dạy máy' });
+    },
     taiNghe: () => taiNghe(),
     ngheGoogle() { cd.cachNghe = ''; luuCD(); NgheMay.tat(); giuCuon(ve); bao('Đã quay về cách nghe của Google'); },
     xemTroi() { $('#muctroi')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); },

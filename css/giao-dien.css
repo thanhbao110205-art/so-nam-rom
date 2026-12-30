@@ -425,7 +425,7 @@ textarea.o{min-height:92px;font-size:18px;resize:vertical}
 .dodong.la input.o{border-color:var(--do);background:var(--donhat)}
 /* Thanh dưới */
 nav.duoi{position:fixed;left:0;right:0;bottom:0;z-index:10;background:#fff;box-shadow:0 -2px 12px rgba(43,33,27,.14)}
-nav.duoi div{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+nav.duoi div{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
 nav.duoi button{background:none;border:0;min-height:78px;padding:6px 2px 8px;font-size:14px;font-weight:500;display:grid;justify-items:center;align-content:center;gap:2px;color:#54463c}
 nav.duoi .hm{width:36px;height:36px;padding:0;filter:grayscale(1);opacity:.62}
 nav.duoi button[aria-current=page]{color:var(--dat);font-weight:700}
@@ -505,3 +505,16 @@ body{padding-bottom:calc(62px + var(--duoi))}#bao{bottom:calc(62px + var(--duoi)
 /* Bộ nghe riêng: viền nút micro nở theo tiếng nói để biết máy đang nghe thấy */
 .micto.dang{outline:calc(var(--muc,0)*14px) solid var(--do);outline-offset:4px}
 .noi [data-lam=taiNghe]{width:100%}
+/* Nhật ký nói và tập cho máy nghe */
+.nhatnoi li{padding:12px 0;border-top:1px solid var(--vien,#e4dad2);list-style:none}
+.nhatnoi ul{padding:0;margin:0}
+.nhatnoi q{display:block;font-size:20px;line-height:1.4}
+.nhatnoi small{display:block;font-size:15px;line-height:1.45}
+.nhatnoi .nut{margin-top:8px}
+.cautap li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:8px;list-style:none}
+.cautap{padding:0;margin:0 0 12px}
+.cautap .nut{text-align:left}
+.cautap small{display:block;font-weight:500;color:var(--noi)}
+.caudoc{font-size:26px;font-weight:700;line-height:1.35;text-align:center;margin:12px 0}
+/* Sáu nút ở thanh dưới: máy hẹp thì tên nút xuống hai hàng cho khỏi dính, chữ vẫn đủ đọc */
+@media (max-width:479px){nav.duoi span{white-space:normal;width:min-content;text-align:center;line-height:1.15}nav.duoi button[aria-current=page] span{padding:0 2px}}
