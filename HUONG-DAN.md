@@ -51,6 +51,10 @@ Trên iPhone, ứng dụng ở màn hình chính có bộ nhớ riêng với Saf
 
 Lần đầu điện thoại sẽ hỏi quyền dùng micro, chọn **Cho phép**.
 
+### Đã cho phép mà vẫn không nói được
+
+Trên Android phải cho dùng micro ở **ba chỗ**: trang web, ứng dụng **Chrome**, và ứng dụng giọng nói của Google, tên tiếng Anh là **Speech Services by Google** (máy Android 11 trở xuống là ứng dụng **Google**). Chrome nhờ ứng dụng đó nghe hộ. Bấm **Bấm để nói**, máy sẽ tự dò và chỉ chỗ còn thiếu. Vào **Cài đặt** của điện thoại, **Ứng dụng**, chọn từng ứng dụng, **Quyền**, **Micro**, **Cho phép**.
+
 ### Số liệu được lưu thế nào
 
 - Bấm **Lưu** (hoặc **OK**) là số vào bộ nhớ điện thoại ngay, mất mạng vẫn lưu được. Máy chỉ báo "Đã lưu" khi số đã cất xong.

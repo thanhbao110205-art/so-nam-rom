@@ -847,10 +847,29 @@ const App = (() => {
      Dừng khi người nói bấm Nói xong, hoặc im khoảng 6 giây. */
   const THAY = 'Cách khác: bấm vào ô chữ bên dưới, rồi bấm hình micro trên bàn phím để nói.';
   const LOINGHE = {
-    'not-allowed': 'Điện thoại chưa cho trang này dùng micro. Bấm hình ổ khóa hoặc chữ “aA” cạnh địa chỉ trang, chọn Quyền, bật Micro, rồi thử lại. ' + THAY,
+    'not-allowed': 'Điện thoại chưa cho dùng micro. ' + THAY,
     'service-not-allowed': 'Điện thoại không cho trang này nghe trực tiếp. ' + THAY, 'language-not-supported': 'Trình duyệt này chưa nghe được tiếng Việt. ' + THAY,
     'audio-capture': 'Không thấy micro. Có thể ứng dụng khác đang dùng. ' + THAY, network: 'Mạng yếu nên chưa nghe được. ' + THAY,
   };
+  /* Trên Android, Chrome nhờ ứng dụng giọng nói của Google nghe hộ. Trang, Chrome hay ứng dụng Google thiếu quyền micro
+     thì Chrome đều báo 'not-allowed', nên phải tự mở thử micro để biết thiếu ở đâu */
+  const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const QUYEN = {
+    trang: iPhone ? 'Safari đang chặn micro của trang này.\n1. Bấm nút bên trái địa chỉ trang.\n2. Chọn Cài đặt trang web.\n3. Micro: chọn Cho phép.' : 'Trang này đang bị chặn micro.\n1. Bấm hình hai thanh trượt (hoặc ổ khóa) bên trái địa chỉ trang.\n2. Chọn Quyền.\n3. Bật Micro.',
+    chrome: iPhone ? 'Trình duyệt chưa có quyền dùng micro.\nMở Cài đặt của iPhone, tìm tên trình duyệt đang dùng, bật Micro.' : 'Trang đã được phép, nhưng Chrome chưa có quyền dùng micro.\n1. Mở Cài đặt của điện thoại.\n2. Vào Ứng dụng, chọn Chrome.\n3. Chọn Quyền, Micro, Cho phép.',
+    google: iPhone ? 'Trang đã được phép, nhưng iPhone chưa cho nhận giọng nói.\nMở Cài đặt của iPhone, vào Cài đặt chung, Bàn phím, bật Đọc chính tả.' : 'Trang và Chrome đã được phép, nhưng ứng dụng giọng nói của Google thì chưa. Chrome nhờ nó nghe hộ.\n1. Mở Cài đặt của điện thoại, vào Ứng dụng.\n2. Tìm chữ Speech, chọn Speech Services by Google (có máy ghi tên tiếng Việt).\n3. Chọn Quyền, Micro, Cho phép.\n4. Làm y vậy với ứng dụng Google.\n5. Đóng hẳn Chrome rồi mở lại.',
+  };
+  async function doMicro(p) {
+    let thieu = 'google';
+    try { const m = await navigator.mediaDevices.getUserMedia({ audio: true }); m.getTracks().forEach(x => x.stop()); }
+    catch (e) {
+      if (e.name === 'NotReadableError' || e.name === 'NotFoundError') { if (nghe === p) { noiTb(LOINGHE['audio-capture'], true); ketNoi(p); } return; }
+      thieu = 'chrome'; try { if ((await navigator.permissions.query({ name: 'microphone' })).state === 'denied') thieu = 'trang'; } catch (x) { }
+    }
+    if (nghe !== p) return;
+    if (thieu === 'google' && !p.thuLai) { p.thuLai = true; p.loi = false; p.luc = Date.now(); p.hen = setTimeout(() => { if (nghe === p) try { moNghe(p); } catch (e) { p.loi = true; ketNoi(p); } }, 400); return; } // vừa được cho phép xong thì nghe lại luôn
+    noiTb(QUYEN[thieu] + '\n' + THAY, true); ketNoi(p);
+  }
   const noiTb = (chu, loi) => { const n = $('#nghe'); if (n) { n.textContent = chu; n.classList.toggle('loi', !!loi); } };
   const oNoi = () => $('#' + (to?.cauVao || 'cauNoi'));
   function dungNoi() { const p = nghe; nghe = null; if (p) { clearTimeout(p.hen); try { p.r?.abort ? p.r.abort() : p.r?.stop(); } catch (e) { } } nutNoi(false); } // bỏ ngang, không nghe nữa
@@ -870,9 +889,14 @@ const App = (() => {
       p.o.value = [p.goc, TuMienNam.sua([p.xong, p.nay].filter(Boolean).join(' '), cd.tuRieng)].filter(Boolean).join(', '); if (to) { to.daSua = true; to.mayNghe = p.o.value; luuNhap(); }
       noiTb('Đang nghe, cứ nói tiếp'); p.o.dispatchEvent(new Event('input', { bubbles: true }));
     };
-    r.onerror = e => { if (nghe === p && LOINGHE[e.error]) { p.loi = true; noiTb(LOINGHE[e.error], true); } };
+    r.onerror = e => {
+      if (nghe !== p) return;
+      if (/^(service-)?not-allowed$/.test(e.error)) { if (p.xong || p.nay) p.xongRoi = true; else { p.loi = p.doQuyen = true; noiTb('Đang xem quyền dùng micro'); } return; } // đã nghe được rồi mới bị từ chối là do mở lại nhiều lần, không phải thiếu quyền
+      if (LOINGHE[e.error]) { p.loi = true; noiTb(LOINGHE[e.error], true); }
+    };
     r.onend = () => {
       if (nghe !== p) return;
+      if (p.doQuyen) { p.doQuyen = false; doMicro(p); return; }
       if (!p.nay) p.trong++; p.xong = [p.xong, p.nay].filter(Boolean).join(' '); p.nay = '';
       if (p.loi || p.xongRoi || p.trong >= 3 || Date.now() - p.luc > 6000 || Date.now() - p.dau > 180000) return ketNoi(p);
       p.hen = setTimeout(() => { if (nghe === p) try { moNghe(p); } catch (e) { ketNoi(p); } }, 120);

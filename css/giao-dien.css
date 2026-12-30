@@ -344,7 +344,8 @@ textarea.o{min-height:92px;font-size:18px;resize:vertical}
 .noi textarea.o{min-height:110px;font-size:21px;line-height:1.45}
 .nghe{font-weight:600;font-size:18px}
 .nghe:empty{display:none}
-.nghe.loi{font-weight:500;color:var(--do)}
+.nghe.loi{font-weight:500;color:var(--do);white-space:pre-line}
+.noi.lon .nghe.loi{text-align:left;justify-self:stretch}
 #hieu{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 #hieu:empty{display:none}
 #vidu{display:grid;gap:8px}

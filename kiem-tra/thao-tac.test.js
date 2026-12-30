@@ -152,7 +152,19 @@ test('Nói: Hoàn tác trả lại đúng số cũ', async () => {
   assert.match(await p.textContent('#hoi'), /Đã lưu 2 món/); await p.click('#hoi [data-v="1"]'); await p.waitForFunction(() => /Đã bỏ/.test(document.querySelector('#bao').textContent)); assert.equal((await con('nhatky'))[0].moSang, '33'); assert.equal((await con('hai')).length, 0);
 });
 test('Nói: ghi thêm vào bản buổi sáng, không mất số sáng', async () => { await moGhi(); await p.fill('#moSang', '33'); await luu(); await batDauNoi(); await noi('mô chiều 35'); await luu(); const ds = await con('nhatky'); assert.equal(ds.length, 1); assert.deepEqual([ds[0].moSang, ds[0].moChieu], ['33', '35']); });
-test('Nói: chưa cho dùng micro thì chỉ cách bật và cách khác', async () => { await batDauNoi(); await p.evaluate(() => { window.may.onerror({ error: 'not-allowed' }); window.may.onend(); }); assert.match(await p.textContent('#nghe'), /bật Micro.*micro trên bàn phím/); assert.match(await p.textContent('#nutnoi'), /Bấm để nói/); });
+/* Android có ba chỗ phải cho dùng micro: trang web, Chrome và ứng dụng giọng nói của Google. Thiếu chỗ nào Chrome cũng báo cùng một lỗi */
+const giaMic = (moDuoc, quyen, loi = 'NotAllowedError') => p.evaluate(([moDuoc, quyen, loi]) => { navigator.mediaDevices.getUserMedia = async () => { if (!moDuoc) throw new DOMException('x', loi); return { getTracks: () => [{ stop() { window.daTat = true; } }] }; }; navigator.permissions.query = async () => ({ state: quyen }); }, [moDuoc, quyen, loi]);
+const tuChoi = () => p.evaluate(() => { const m = window.may; m.onerror({ error: 'not-allowed' }); m.onend(); });
+test('Nói: trang bị chặn micro thì chỉ cách bật cho trang và cách khác', async () => { await batDauNoi(); await giaMic(false, 'denied'); await tuChoi(); await p.waitForFunction(() => /Trang này đang bị chặn/.test(document.querySelector('#nghe').textContent)); assert.match(await p.textContent('#nghe'), /Quyền[^]*Micro[^]*micro trên bàn phím/); assert.match(await p.textContent('#nutnoi'), /Bấm để nói/); });
+test('Nói: trang đã cho mà Chrome chưa có quyền thì chỉ vào quyền của Chrome', async () => { await batDauNoi(); await giaMic(false, 'granted'); await tuChoi(); await p.waitForFunction(() => /Ứng dụng.*Chrome/.test(document.querySelector('#nghe').textContent)); });
+test('Nói: micro mở được thì tự thử lại, vẫn bị từ chối thì chỉ vào ứng dụng giọng nói của Google', async () => {
+  await batDauNoi(); await giaMic(true, 'granted'); const n = await p.evaluate(() => window.soLan); await tuChoi(); await p.waitForFunction(n => window.soLan === n + 1, n); assert.equal(await p.evaluate(() => window.daTat), true, 'phải nhả micro trước khi nghe lại');
+  await tuChoi(); await p.waitForFunction(() => /Speech Services by Google/.test(document.querySelector('#nghe').textContent)); assert.equal(await p.evaluate(() => window.soLan), n + 1); assert.match(await p.textContent('#nutnoi'), /Bấm để nói/);
+});
+test('Nói: đang nghe nối tiếp mà máy từ chối thì giữ phần đã nghe, không báo thiếu quyền', async () => {
+  await batDauNoi(); const n = await p.evaluate(() => window.soLan); await p.evaluate(() => { const m = window.may, x = [{ transcript: 'mô sáng 33' }]; x.isFinal = true; m.onresult({ results: [x] }); m.onend(); }); await p.waitForFunction(n => window.soLan === n + 1, n); await tuChoi();
+  await p.waitForFunction(() => /Nghe xong/.test(document.querySelector('#nghe').textContent)); assert.equal(await p.inputValue('#cauNoi'), 'mô sáng 33');
+});
 
 /* ---------- Chụp ảnh ---------- */
 const ANH = path.join(GOC, 'icon-192.png');
