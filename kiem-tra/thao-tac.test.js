@@ -389,3 +389,9 @@ test('Sao lưu: ghi số Zalo người nhận thì có nút mở đúng Zalo ng�
   await p.fill('#zalo', '0900 000 000'); await p.click('#to button[type=submit]'); await p.waitForSelector('#to', { state: 'hidden' });
   await Promise.all([p.waitForEvent('download'), p.click('#man [data-lam=saoluu]')]); assert.equal(await p.getAttribute('#to a.nut', 'href'), 'https://zalo.me/0900000000');
 });
+test('Cài đặt: hiện số phiên bản, bấm kiểm tra thì biết đã mới nhất hay chưa', async () => {
+  await p.click('#nav [data-man=caidat]'); assert.match(await p.textContent('.dau'), /Phiên bản \d+, ngày \d+\/\d+\/\d{4}/);
+  await p.click('[data-lam=xemBan]'); await p.waitForFunction(() => /mới nhất/.test(document.querySelector('#bao:not([hidden])')?.textContent));
+  await p.route('**/sw.js*', r => r.fulfill({ contentType: 'text/javascript', body: "const BAN = 'nam-rom-v999';" })); await p.click('[data-lam=xemBan]'); await p.waitForFunction(() => /bản 999/.test(document.querySelector('#bao').textContent));
+  await p.unroute('**/sw.js*'); await p.route('**/sw.js*', r => r.abort()); await p.click('[data-lam=xemBan]'); await p.waitForFunction(() => /Chưa kiểm tra được/.test(document.querySelector('#bao').textContent));
+});

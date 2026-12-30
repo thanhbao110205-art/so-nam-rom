@@ -114,3 +114,7 @@ test('Album: ảnh vụ khác cùng lứa, mỗi vụ một tấm, gần ngày n
   const x = an('1', 'a', '2026-12-10'), ds = [x, an('2', 'b', '2026-09-13'), an('3', 'b', '2026-09-11'), an('4', 'c', '2026-06-10'), an('5', 'c', '2026-06-10', 'bup'), an('6', 'a', '2026-12-09')];
   assert.deepEqual(Album.vuKhac(x, ds, vu).map(y => y.anh.id), ['4', '3']);
 });
+test('Số phiên bản hiện trong Cài đặt phải trùng với bản trong sw.js', () => {
+  const doc = t => require('node:fs').readFileSync(require('node:path').join(__dirname, '..', t), 'utf8');
+  const so = doc('sw.js').match(/nam-rom-v(\d+)/)[1]; assert.equal(doc('js/app.js').match(/PHIENBAN = \{ so: (\d+)/)?.[1], so);
+});

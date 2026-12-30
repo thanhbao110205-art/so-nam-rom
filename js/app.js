@@ -4,6 +4,9 @@
 const App = (() => {
   const T = TienIch, H = HinhVe, s = T.sach, ic = H.icon, hm = HinhMau.ve, $ = q => document.querySelector(q);
 
+  /* Số phiên bản hiện trong Cài đặt. Phải trùng số ở dòng BAN trong sw.js, có bài kiểm tra canh việc này */
+  const PHIENBAN = { so: 18, ngay: '30/12/2026' };
+
   /* ---------- 1. TRẠNG THÁI ---------- */
   let man = 'homnay', vuXem = null, d = {}, tam = false, dangGui = false, loiGui = '', caiNgay = null, dangTroi = false, loiTroi = '', tim = '', albVu = '', albXem = 'lua', nhomTL = -1, nganTL = 'kn', yeuTo = 'luoi';
   const NOI0 = 'Cần Thơ (mặc định)';
@@ -392,7 +395,7 @@ const App = (() => {
 
   function veCaiDat() {
     const g = nguong(), N = [['moThap', 'Mô nguội hơn mức này thì nhắc phủ thêm (°C)'], ['moCao', 'Mô nóng hơn mức này thì nhắc mở áo (°C)'], ['demLanh', 'Đêm lạnh dưới mức này thì nhắc đậy rơm (°C)'], ['truaNong', 'Trưa nóng từ mức này thì nhắc đo mô (°C)'], ['muaLon', 'Mưa từ mức này thì nhắc che (mm một ngày)'], ['gioManh', 'Gió giật từ mức này thì nhắc chằn áo rơm (km/h)'], ['amThap', 'Độ ẩm không khí đo dưới mức này thì nhắc giữ ẩm (%)']];
-    return `${dauPhu('xamnhat', 'rang', 'Cài đặt')}
+    return `${dauPhu('xamnhat', 'rang', 'Cài đặt', `Phiên bản ${PHIENBAN.so}, ngày ${PHIENBAN.ngay}`)}
       <section class="khoi"><div class="rong"><h2>${hm('con')}Ai đang dùng máy này</h2>${oChon('cd-nguoi', 'Người ghi', NGUOI, cd.nguoi)}</div></section>
       <section class="khoi"><div class="rong"><h2>${hm('loa')}Đọc to lại</h2>${oChon('cd-doc', 'Sau khi nghe, đọc to những gì đã hiểu', [['1', 'Có'], ['0', 'Không']], cd.docLai ? '1' : '0')}<p class="nho" style="margin-top:8px">Chỉ đọc được khi điện thoại có giọng tiếng Việt.</p></div></section>
       <section class="khoi"><div class="rong"><h2>${hm('mic')}Từ máy hay nghe sai</h2><p style="margin-bottom:12px">Máy đã biết sẵn các từ như gom là rơm, mail là meo, gạ là rạ. Bạn sửa chữ nào trong ô nghe được thì máy tự nhớ thêm vào đây.</p>${cd.tuRieng.length ? `<ul class="ds turieng">${cd.tuRieng.map(([a, b], i) => `<li><button data-lam="botu" data-id="${i}"><span>${s(a)}<small>hiểu là ${s(b)}</small></span><span class="phai">Bỏ</span></button></li>`).join('')}</ul>` : ''}<button class="nut" data-lam="themtu" style="margin-top:10px">Dạy máy một từ</button></div></section>
@@ -402,7 +405,7 @@ const App = (() => {
         <div class="xep"><button class="nut" data-lam="saoluu">Gửi tệp sao lưu qua Zalo</button><button class="nut" data-lam="soZalo">${cd.zalo ? 'Zalo người nhận: ' + s(cd.zalo) : 'Ghi số Zalo người nhận'}</button><button class="nut" data-lam="nhaptep">Nhập tệp từ máy khác</button><input type="file" id="tepnhap" accept=".txt,.json,text/plain,application/json" hidden><div class="haicot" style="margin:0"><button class="nut nhe" data-lam="csvngay">Excel: nhật ký</button><button class="nut nhe" data-lam="csvdong">Excel: từng dòng</button></div></div></div></section>
       <section class="khoi"><div class="rong"><h2>${hm('vitri')}Vị trí để xem thời tiết</h2><p style="margin-bottom:12px">${s(cd.noi)}: ${T.viet(cd.lat, 2)}, ${T.viet(cd.lon, 2)}</p><button class="nut" data-lam="vitri">Lấy vị trí ở nền nấm</button><p class="nho" style="margin-top:8px">Vị trí làm tròn khoảng 1 km, lưu trong máy, gửi cho Open-Meteo để hỏi thời tiết và đi kèm link cài sẵn cho người nhà.</p></div></section>
       <section class="khoi"><div class="rong"><h2>${hm('chuong')}Mức cảnh báo</h2><form id="fnguong" class="xep">${N.map(([a, b]) => oSoTron('ng-' + a, b, g[a])).join('')}<button class="nut" type="submit">Lưu mức cảnh báo</button><button class="nut nhe" type="button" data-lam="ngbandau">Về mức ban đầu</button></form><p class="nho" style="margin-top:8px">Mức mô lấy từ Khuyến nông TP.HCM. Mức đêm lạnh, trưa nóng, mưa, gió và độ ẩm là số tạm đặt, sửa theo kinh nghiệm của nhà.</p></div></section>
-      <section class="khoi"><div class="rong"><h2>${hm('dienthoai')}Khác</h2><div class="xep">${caiNgay ? '<button class="nut" data-lam="caimay">Cài lên màn hình điện thoại</button>' : '<p>Muốn mở như một ứng dụng: trong menu của trình duyệt chọn “Thêm vào màn hình chính”.</p>'}${con('vu').some(v => v.mau) ? '<button class="nut" data-lam="xoamau">Xóa số mẫu</button>' : '<button class="nut" data-lam="thumau">Xem thử với số mẫu</button>'}<button class="nut do" data-lam="xoahet">Xóa hết số liệu trong máy này</button></div></div></section>`;
+      <section class="khoi"><div class="rong"><h2>${hm('dienthoai')}Khác</h2><div class="xep"><button class="nut" data-lam="xemBan">Kiểm tra bản mới</button>${caiNgay ? '<button class="nut" data-lam="caimay">Cài lên màn hình điện thoại</button>' : '<p>Muốn mở như một ứng dụng: trong menu của trình duyệt chọn “Thêm vào màn hình chính”.</p>'}${con('vu').some(v => v.mau) ? '<button class="nut" data-lam="xoamau">Xóa số mẫu</button>' : '<button class="nut" data-lam="thumau">Xem thử với số mẫu</button>'}<button class="nut do" data-lam="xoahet">Xóa hết số liệu trong máy này</button></div></div></section>`;
   }
 
   const MAN = { homnay: [veHomNay, 'nha', 'Hôm nay'], vu: [veVu, 'caynam', 'Vụ nấm'], ketqua: [veTongKet, 'bieudo', 'Tổng kết'], tailieu: [veTaiLieu, 'sach', 'Tài liệu'], caidat: [veCaiDat, 'rang', 'Cài đặt'] };
@@ -735,6 +738,15 @@ const App = (() => {
     vitri() {
       if (!navigator.geolocation) return bao('Máy này không cho lấy vị trí');
       bao('Đang lấy vị trí'); navigator.geolocation.getCurrentPosition(p => { cd = { ...cd, lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2), noi: 'Nền nấm của nhà' }; luuCD(); ve(); bao('Đã lưu vị trí'); layTroi(true); }, () => bao('Chưa lấy được vị trí. Kiểm tra quyền Vị trí của trình duyệt.'), { timeout: 15000 });
+    },
+    /* Có mạng thì máy tự cập nhật. Nút này để biết chắc đang ở bản mới nhất, và tải ngay nếu chưa */
+    async xemBan() {
+      bao('Đang kiểm tra');
+      try {
+        const moi = +(await (await fetch('sw.js?luc=' + Date.now(), { cache: 'no-store' })).text()).match(/nam-rom-v(\d+)/)[1];
+        if (moi <= PHIENBAN.so) return bao(`Đang dùng bản ${PHIENBAN.so}, là bản mới nhất`);
+        bao(`Có bản ${moi}, đang tải về. Chờ ít giây, trang sẽ tự mở lại.`); (await navigator.serviceWorker?.getRegistration())?.update().catch(() => { });
+      } catch (e) { bao(`Chưa kiểm tra được, xem lại mạng. Đang dùng bản ${PHIENBAN.so}.`); }
     },
     ngbandau() { cd.nguong = {}; luuCD(); ve(); bao('Đã về mức ban đầu'); },
     async caimay() { caiNgay.prompt(); await caiNgay.userChoice; caiNgay = null; ve(); },

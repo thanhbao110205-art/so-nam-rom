@@ -111,7 +111,7 @@ Mở **Vụ này**, phần **Ảnh**, bấm **Mở album**. Ảnh tự nằm và
 - Album: các lứa, ảnh mẫu và cách đoán lứa ở `js/album.js`
 - Màu và cỡ chữ: `css/giao-dien.css`
 - Hình icon: `js/hinh-mau.js`, mỗi hình một dòng, vẽ trong khung 48 x 48
-- Sửa xong nhớ tăng số ở dòng `BAN` trong `sw.js`, nếu không điện thoại vẫn mở bản cũ.
+- Sửa xong nhớ tăng số ở dòng `BAN` trong `sw.js` **và** dòng `PHIENBAN` trong `js/app.js` cho trùng nhau, nếu không điện thoại vẫn mở bản cũ. Số này hiện ở đầu trang **Cài đặt**.
 - Trước khi đưa lên, chạy kiểm tra trên máy tính có cài Node.js: `node --test kiem-tra/tinh-toan.test.js kiem-tra/noi-nhieu-dong.test.js kiem-tra/tu-mien-nam.test.js kiem-tra/cach-noi.test.js`. Có dòng `not ok` thì chưa đưa lên. Tệp `kiem-tra/thao-tac.test.js` kiểm tra thao tác bấm, cần cài thêm Playwright.
 
 ## Giới hạn cần biết
