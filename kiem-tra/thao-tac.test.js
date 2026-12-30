@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path');
 const { chromium, devices } = require('playwright');
 
-const GOC = path.join(__dirname, '..'), KIEU = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/json' };
+const GOC = path.join(__dirname, '..'), KIEU = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/json' };
 let may, tb, c, p, loi, dia;
 before(async () => {
   may = http.createServer((q, r) => { const t = path.join(GOC, new URL(q.url, 'http://x').pathname.replace(/\/$/, '/index.html')); fs.readFile(t, (e, b) => { r.writeHead(e ? 404 : 200, { 'Content-Type': KIEU[path.extname(t)] || 'text/plain' }); r.end(b); }); });
@@ -397,10 +397,39 @@ test('Cài đặt: hiện số phiên bản, bấm kiểm tra thì biết đã m
 });
 test('Nói: máy nghe mà không trả chữ thì sau ít giây báo rõ, kèm mã để gửi người nhà', async () => {
   await p.clock.install(); await batDauNoi(); await p.evaluate(() => { window.may.onstart?.(); window.may.onaudiostart?.(); });
-  await p.clock.runFor(13000); const c = await p.textContent('#nghe'); assert.match(c, /không trả chữ/); assert.match(c, /Mã máy: mở, thu được tiếng/); assert.match(c, /bàn phím|Ghi số/); assert.match(await p.textContent('#nutnoi'), /Bấm để nói/);
+  await p.clock.runFor(13000); const c = await p.textContent('#nghe'); assert.match(c, /không trả chữ/); assert.match(c, /Mã máy: mở, thu được tiếng/); assert.match(c, /bộ nghe riêng/); assert.match(await p.textContent('#nutnoi'), /Bấm để nói/);
 });
 test('Nói: đang ra chữ thì đồng hồ canh không ngắt ngang', async () => {
   await p.clock.install(); await batDauNoi();
   for (const chu of ['mô', 'mô sáng', 'mô sáng 33']) { await p.clock.runFor(5000); await p.evaluate(t => { const x = [{ transcript: t }]; window.may.onresult({ results: [x] }); }, chu); }
   assert.match(await p.textContent('#nutnoi'), /Nói xong/);
+});
+/* Bộ nghe riêng: máy không nhờ được Google thì tải một lần rồi tự nghe */
+const giaBoNghe = (co, chu = 'hái hai chục ký') => p.evaluate(([co, chu]) => {
+  window.co = co; NgheMay.co = async () => window.co; NgheMay.tai = async bao => { bao(40); await new Promise(r => { window.taiXong = r; }); window.co = true; };
+  NgheMay.san = async () => { if (!window.co) throw new Error('thieu'); }; NgheMay.nghe = async () => chu;
+  NgheMay.thu = async (muc, het) => { window.het = het; return { dung: async () => new Float32Array(16000), bo() { window.daBo = true; } }; };
+}, [co, chu]);
+test('Bộ nghe: Google nghe mà không ra chữ thì mời tải bộ nghe riêng, tải xong nói được luôn', async () => {
+  await p.clock.install(); await batDauNoi(); await giaBoNghe(false); await p.evaluate(() => { window.may.onspeechstart?.(); }); await p.clock.runFor(13000);
+  await p.click('[data-lam=taiNghe]'); await p.waitForFunction(() => /40%/.test(document.querySelector('#nghe').textContent)); await p.evaluate(() => window.taiXong());
+  await p.waitForFunction(() => /Tải xong/.test(document.querySelector('#nghe').textContent)); assert.equal(await p.locator('[data-lam=taiNghe]').count(), 0);
+  const n = await p.evaluate(() => window.soLan); await p.click('#nutnoi'); await p.waitForFunction(() => window.het); assert.match(await p.textContent('#nutnoi'), /Nói xong/); await p.click('#nutnoi');
+  await p.waitForFunction(() => document.querySelector('#cauNoi').value === 'hái hai chục ký'); assert.match(await p.textContent('#nghe'), /Nghe xong/); assert.equal(await p.evaluate(() => window.soLan), n, 'không gọi Google nữa');
+});
+test('Bộ nghe: im một lúc thì tự dừng và ra chữ', async () => {
+  await batDauNoi(); await p.evaluate(() => { const c = JSON.parse(localStorage.getItem('nam-caidat') || '{}'); c.cachNghe = 'may'; localStorage.setItem('nam-caidat', JSON.stringify(c)); }); await taiLai(); await giaBoNghe(true, 'không mưa');
+  await p.click('[data-lam=noiGhi]'); await p.waitForFunction(() => window.het); await p.evaluate(() => window.het()); await p.waitForFunction(() => document.querySelector('#cauNoi').value === 'không mưa');
+});
+test('Bộ nghe: đóng tờ lúc đang thu thì tắt micro', async () => {
+  await p.evaluate(() => localStorage.setItem('nam-caidat', JSON.stringify({ cachNghe: 'may' }))); await taiLai(); await giaBoNghe(true); await p.click('[data-lam=noiGhi]'); await p.waitForFunction(() => window.het);
+  await p.click('#to [data-lam=dongto]'); await p.waitForFunction(() => window.daBo);
+});
+test('Bộ nghe: tải hỏng thì nói rõ và cho tải lại', async () => {
+  await p.evaluate(() => { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; window.SpeechRecognition = window.webkitSpeechRecognition = undefined; }); await giaBoNghe(false); await p.evaluate(() => { NgheMay.tai = async () => { throw new Error('mang'); }; });
+  await p.click('[data-lam=noiGhi]'); await p.waitForSelector('[data-lam=taiNghe]').catch(async () => { await p.click('#nutnoi'); }); await p.click('[data-lam=taiNghe]'); await p.waitForFunction(() => /Chưa tải được/.test(document.querySelector('#nghe').textContent)); assert.equal(await p.locator('[data-lam=taiNghe]').count(), 1);
+});
+test('Bộ nghe: chọn được cách nghe trong Cài đặt', async () => {
+  await giaBoNghe(false); await p.click('#nav [data-man=caidat]'); await p.click('.cachnghe [data-lam=taiNghe]'); await p.waitForFunction(() => window.taiXong); await p.evaluate(() => window.taiXong());
+  await p.waitForSelector('.cachnghe [data-lam=ngheGoogle]'); assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('nam-caidat')).cachNghe), 'may'); await p.click('.cachnghe [data-lam=ngheGoogle]'); assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('nam-caidat')).cachNghe), '');
 });

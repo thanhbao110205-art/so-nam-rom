@@ -55,6 +55,10 @@ Lần đầu điện thoại sẽ hỏi quyền dùng micro, chọn **Cho phép*
 
 Trên Android phải cho dùng micro ở **ba chỗ**: trang web, ứng dụng **Chrome**, và ứng dụng giọng nói của Google, tên tiếng Anh là **Speech Services by Google** (máy Android 11 trở xuống là ứng dụng **Google**). Chrome nhờ ứng dụng đó nghe hộ. Bấm **Bấm để nói**, máy sẽ tự dò và chỉ chỗ còn thiếu. Vào **Cài đặt** của điện thoại, **Ứng dụng**, chọn từng ứng dụng, **Quyền**, **Micro**, **Cho phép**.
 
+### Điện thoại không có Google thì nói bằng bộ nghe riêng
+
+Có máy, nhất là máy nội địa Trung Quốc, nghe được tiếng mà Google không trả chữ về. Vào **Cài đặt**, mục **Cách nghe giọng nói**, bấm **Tải bộ nghe riêng** (khoảng 35 MB, một lần, nên dùng wifi). Tải xong thì nói được cả khi mất mạng, tiếng nói không gửi đi đâu. Khác với Google: nói hết câu, im 2 giây thì chữ mới hiện. Bộ nghe nằm trong thư mục `nghe/`, giấy phép ghi ở `nghe/GIAY-PHEP.txt` (chỉ dùng phi thương mại).
+
 ### Số liệu được lưu thế nào
 
 - Bấm **Lưu** (hoặc **OK**) là số vào bộ nhớ điện thoại ngay, mất mạng vẫn lưu được. Máy chỉ báo "Đã lưu" khi số đã cất xong.

@@ -502,3 +502,6 @@ body{padding-bottom:calc(62px + var(--duoi))}#bao{bottom:calc(62px + var(--duoi)
 .dongnam{display:none}.dau{padding-bottom:12px}
 .micto{width:120px;height:120px}.micto .hm{width:52px;height:52px}.micto{font-size:17px}
 }
+/* Bộ nghe riêng: viền nút micro nở theo tiếng nói để biết máy đang nghe thấy */
+.micto.dang{outline:calc(var(--muc,0)*14px) solid var(--do);outline-offset:4px}
+.noi [data-lam=taiNghe]{width:100%}

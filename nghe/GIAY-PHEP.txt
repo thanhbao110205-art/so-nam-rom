@@ -1,0 +1,9 @@
+Bộ nghe riêng dùng hai thứ của người khác:
+
+1. onnxruntime-web 1.31.1 (ort.wasm.min.js, ort-wasm-simd-threaded.mjs, ort-wasm-simd-threaded.wasm)
+   Copyright (c) Microsoft Corporation. Giấy phép MIT: https://github.com/microsoft/onnxruntime/blob/main/LICENSE
+
+2. Mô hình Zipformer-30M-RNNT-6000h của hynt, giấy phép CC BY-NC-ND 4.0
+   https://huggingface.co/hynt/Zipformer-30M-RNNT-6000h
+   Mô hình KHÔNG nằm trong kho này. Điện thoại tải thẳng từ trang của tác giả, giữ nguyên bản.
+   Chỉ được dùng phi thương mại. Muốn bán phần mềm thì phải xin phép tác giả hoặc đổi mô hình khác.

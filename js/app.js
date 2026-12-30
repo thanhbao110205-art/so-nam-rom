@@ -5,12 +5,12 @@ const App = (() => {
   const T = TienIch, H = HinhVe, s = T.sach, ic = H.icon, hm = HinhMau.ve, $ = q => document.querySelector(q);
 
   /* Số phiên bản hiện trong Cài đặt. Phải trùng số ở dòng BAN trong sw.js, có bài kiểm tra canh việc này */
-  const PHIENBAN = { so: 19, ngay: '30/12/2026' };
+  const PHIENBAN = { so: 20, ngay: '30/12/2026' };
 
   /* ---------- 1. TRẠNG THÁI ---------- */
   let man = 'homnay', vuXem = null, d = {}, tam = false, dangGui = false, loiGui = '', caiNgay = null, dangTroi = false, loiTroi = '', tim = '', albVu = '', albXem = 'lua', nhomTL = -1, nganTL = 'kn', yeuTo = 'luoi';
   const NOI0 = 'Cần Thơ (mặc định)';
-  const CD0 = { nguoi: '', url: '', ma: '', moc: 0, lat: 10.03, lon: 105.78, noi: NOI0, nguong: {}, saoLuu: 0, zalo: '', docLai: true, tuRieng: [] }; // tuRieng: những từ máy hay nghe sai ở nhà này, dạng [máy nghe, đúng là]
+  const CD0 = { nguoi: '', url: '', ma: '', moc: 0, lat: 10.03, lon: 105.78, noi: NOI0, nguong: {}, saoLuu: 0, zalo: '', docLai: true, tuRieng: [], cachNghe: '' }; // tuRieng: những từ máy hay nghe sai ở nhà này, dạng [máy nghe, đúng là]
   let cd = { ...CD0 };
   const docCD = () => { try { cd = { ...CD0, ...JSON.parse(localStorage.getItem('nam-caidat') || '{}') }; } catch (e) { } };
   const luuCD = () => { try { localStorage.setItem('nam-caidat', JSON.stringify(cd)); } catch (e) { } };
@@ -398,6 +398,7 @@ const App = (() => {
     return `${dauPhu('xamnhat', 'rang', 'Cài đặt', `Phiên bản ${PHIENBAN.so}, ngày ${PHIENBAN.ngay}`)}
       <section class="khoi"><div class="rong"><h2>${hm('con')}Ai đang dùng máy này</h2>${oChon('cd-nguoi', 'Người ghi', NGUOI, cd.nguoi)}</div></section>
       <section class="khoi"><div class="rong"><h2>${hm('loa')}Đọc to lại</h2>${oChon('cd-doc', 'Sau khi nghe, đọc to những gì đã hiểu', [['1', 'Có'], ['0', 'Không']], cd.docLai ? '1' : '0')}<p class="nho" style="margin-top:8px">Chỉ đọc được khi điện thoại có giọng tiếng Việt.</p></div></section>
+      <section class="khoi"><div class="rong cachnghe"><h2>${hm('mic')}Cách nghe giọng nói</h2>${cd.cachNghe === 'may' ? '<p style="margin-bottom:12px">Đang dùng <b>bộ nghe riêng</b> trong máy. Không cần Google, không cần mạng, tiếng nói không gửi đi đâu.</p><button class="nut nhe" data-lam="ngheGoogle">Quay về cách nghe của Google</button>' : '<p style="margin-bottom:12px">Đang nhờ <b>Google</b> nghe. Nếu nói mà không ra chữ thì tải bộ nghe riêng, khoảng 35 MB, chỉ tải một lần. Nên dùng wifi.</p><button class="nut" data-lam="taiNghe">Tải bộ nghe riêng</button>'}<p class="nghe" id="tienTai" aria-live="polite"></p></div></section>
       <section class="khoi"><div class="rong"><h2>${hm('mic')}Từ máy hay nghe sai</h2><p style="margin-bottom:12px">Máy đã biết sẵn các từ như gom là rơm, mail là meo, gạ là rạ. Bạn sửa chữ nào trong ô nghe được thì máy tự nhớ thêm vào đây.</p>${cd.tuRieng.length ? `<ul class="ds turieng">${cd.tuRieng.map(([a, b], i) => `<li><button data-lam="botu" data-id="${i}"><span>${s(a)}<small>hiểu là ${s(b)}</small></span><span class="phai">Bỏ</span></button></li>`).join('')}</ul>` : ''}<button class="nut" data-lam="themtu" style="margin-top:10px">Dạy máy một từ</button></div></section>
       <section class="khoi"><div class="rong"><h2>${hm('gui')}Gửi về một chỗ chung</h2><p style="margin-bottom:12px">Nối với Google Sheet của nhà thì mọi điện thoại cùng ghi vào một nơi. Không nối thì số liệu chỉ nằm trong máy này.</p>${ttGui()}${loiGui ? `<p class="am">Lần gửi vừa rồi không được: ${s(loiGui)}</p>` : ''}
         <div class="xep" style="margin-top:12px">${cd.url ? `<button class="nut" data-lam="guingay">Gửi ngay</button><button class="nut" data-lam="taolink">Tạo link cài sẵn cho máy khác</button><button class="nut nhe" data-lam="noi">Sửa địa chỉ và mã nhà</button>` : `<button class="nut" data-lam="noi">Nối với Google Sheet</button>`}</div></div></section>
@@ -754,6 +755,8 @@ const App = (() => {
     async xoamau() { if (!await hoi('Xóa hết số mẫu? Số thật của nhà vẫn còn nguyên.', 'Xóa số mẫu', true)) return; await Kho.xoaMau(); vuXem = null; man = 'homnay'; await napLai(); ve(); bao('Đã xóa số mẫu'); },
     async xoahet() { if (!await hoi('Xóa hết số liệu trong máy này? Ảnh chưa gửi sao lưu sẽ mất. Số thì máy còn giữ bản tự sao 7 ngày.', 'Xóa hết', true)) return; await tuSao(); await Kho.xoaSach(); vuXem = null; cd.moc = 0; luuCD(); await napLai(); ve(); bao('Đã xóa'); },
     noi_bat: () => batNoi(),
+    taiNghe: () => taiNghe(),
+    ngheGoogle() { cd.cachNghe = ''; luuCD(); NgheMay.tat(); giuCuon(ve); bao('Đã quay về cách nghe của Google'); },
     xemTroi() { $('#muctroi')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); },
     async layTroi() { if (navigator.onLine === false) return bao('Đang mất mạng. Có mạng lại sẽ tự cập nhật.'); if (dangTroi) return bao('Đang lấy thời tiết, chờ một chút'); bao(await layTroi(true) ? 'Đã cập nhật thời tiết' : `Chưa lấy được thời tiết. ${loiTroi}. Thử lại sau ít phút.`); },
   };
@@ -880,7 +883,44 @@ const App = (() => {
     }
     if (nghe !== p) return;
     if (thieu === 'google' && !p.thuLai) { p.thuLai = true; p.loi = false; p.luc = Date.now(); p.hen = setTimeout(() => { if (nghe === p) try { moNghe(p); } catch (e) { p.loi = true; ketNoi(p); } }, 400); return; } // vừa được cho phép xong thì nghe lại luôn
-    noiTb(QUYEN[thieu] + '\n' + THAY, true); ketNoi(p);
+    ketNoi(p); if (thieu === 'google') moiTai(QUYEN.google); else noiTb(QUYEN[thieu] + '\n' + THAY, true);
+  }
+  /* Mời tải bộ nghe riêng, dùng khi Google không trả chữ */
+  const MOI = 'Tải bộ nghe riêng để máy tự nghe, khỏi cần Google. Khoảng 35 MB, chỉ tải một lần, nên dùng wifi.';
+  function moiTai(chu) { noiTb(chu + '\n' + MOI, true); if (!dangTaiNghe && !$('#to [data-lam=taiNghe]')) $('#to #nghe')?.insertAdjacentHTML('afterend', '<button type="button" class="nut" data-lam="taiNghe">Tải bộ nghe riêng</button>'); }
+  let dangTaiNghe = false;
+  async function taiNghe() {
+    if (dangTaiNghe) return bao('Đang tải rồi, chờ chút'); dangTaiNghe = true; $('#to [data-lam=taiNghe]')?.remove();
+    const ke = chu => { if ($('#to #nghe')) noiTb(chu); const n = $('#tienTai'); if (n) n.textContent = chu; };
+    ke('Đang tải bộ nghe');
+    try {
+      await NgheMay.tai(so => ke(`Đang tải bộ nghe: ${so}%. Đừng đóng trang.`)); cd.cachNghe = 'may'; luuCD(); dangTaiNghe = false;
+      if ($('#to #nghe')) noiTb('Tải xong. Bấm nút micro rồi nói.'); else { giuCuon(ve); bao('Đã tải xong bộ nghe riêng'); }
+    } catch (e) { dangTaiNghe = false; if ($('#to #nghe')) moiTai('Chưa tải được. Xem lại mạng và chỗ trống trong máy.'); else { ke(''); bao('Chưa tải được. Xem lại mạng rồi bấm tải lại, phần đã tải vẫn còn.'); } }
+  }
+  /* Nghe bằng bộ nghe riêng: thu cả câu, im 2 giây hoặc bấm Nói xong thì mới ra chữ */
+  async function batNoiMay() {
+    imDi(); const o = oNoi(), p = nghe = { may: true, o, goc: o.value.trim(), xong: '', nay: '', vet: [] }; let t = null, dungSom = false;
+    p.r = { abort() { t?.bo(); }, stop() { if (t) xong(); else dungSom = true; } };
+    const hong = (chu, moi) => { if (nghe !== p) return; t?.bo(); p.loi = true; ketNoi(p); if (moi) moiTai(chu); else noiTb(chu, true); };
+    let daXong = false;
+    async function xong() {
+      if (daXong || nghe !== p) return; daXong = true;
+      try {
+        const tieng = await t.dung(); noiTb('Đang đổi ra chữ, chờ chút'); const chu = await NgheMay.nghe(tieng); if (nghe !== p) return;
+        p.vet.push(chu ? 'có chữ' : 'không ra chữ', (tieng.length / 16000).toFixed(0) + ' giây'); p.xong = chu;
+        if (chu) { o.value = [p.goc, TuMienNam.sua(chu, cd.tuRieng)].filter(Boolean).join(', '); if (to) { to.daSua = true; to.mayNghe = o.value; luuNhap(); } }
+        ketNoi(p);
+      } catch (e) { if (e.message === 'thieu') { cd.cachNghe = ''; luuCD(); hong('Điện thoại đã dọn mất bộ nghe.', true); } else hong('Bộ nghe bị lỗi, thử bấm nói lại.\nMã máy: ' + e.message); }
+    }
+    nutNoi(true); noiTb('Đang mở micro'); NgheMay.san().catch(() => { }); // nạp sẵn trong lúc nói
+    try { t = await NgheMay.thu(m => { const b = $('#nutnoi'); if (b && nghe === p) b.style.setProperty('--muc', m.toFixed(2)); }, xong); }
+    catch (e) {
+      if (nghe !== p) return; if (e.name !== 'NotAllowedError') return hong(LOINGHE['audio-capture']);
+      let q = 'chrome'; try { if ((await navigator.permissions.query({ name: 'microphone' })).state === 'denied') q = 'trang'; } catch (x) { } return hong(QUYEN[q] + '\n' + THAY);
+    }
+    if (nghe !== p) return t.bo(); // tờ đã đóng trong lúc xin micro
+    noiTb('Đang nghe, mời nói. Nói xong thì im 2 giây.'); if (dungSom) xong();
   }
   const noiTb = (chu, loi) => { const n = $('#nghe'); if (n) { n.textContent = chu; n.classList.toggle('loi', !!loi); } };
   const oNoi = () => $('#' + (to?.cauVao || 'cauNoi'));
@@ -893,14 +933,15 @@ const App = (() => {
     p.canh = setTimeout(() => {
       if (nghe !== p || p.xong || p.nay) return;
       try { p.r.abort(); } catch (e) { }
-      p.loi = true; noiTb('Máy nghe nhưng không trả chữ về.\n1. Thử bấm vào ô chữ bên dưới rồi bấm hình micro trên bàn phím.\n2. Hoặc đóng lại, bấm Ghi số để nhập tay.\n' + maMay(p), true); ketNoi(p);
+      p.loi = true; ketNoi(p); moiTai('Máy nghe nhưng Google không trả chữ về.\n' + maMay(p));
     }, 12000);
   }
   const maMay = p => 'Mã máy: ' + ([...new Set(p.vet)].join(', ') || 'không phản hồi') + '.';
   function batNoi() {
+    if (nghe?.may) return nghe.r.stop(); if (!nghe && cd.cachNghe === 'may') return batNoiMay();
     if (nghe) { const p = nghe; p.xongRoi = true; clearTimeout(p.hen); p.hen = setTimeout(() => ketNoi(p), 1200); try { p.r.stop(); } catch (e) { } return; } // chờ máy trả nốt chữ cuối
     imDi(); const SR = window.SpeechRecognition || window.webkitSpeechRecognition, o = oNoi();
-    if (!SR) { noiTb('Trình duyệt này chưa nghe trực tiếp được. ' + THAY, true); return; }
+    if (!SR) return moiTai('Trình duyệt này chưa nghe trực tiếp được.');
     nghe = { SR, o, goc: o.value.trim(), xong: '', nay: '', luc: Date.now(), dau: Date.now(), trong: 0, vet: [] };
     noiTb('Đang nghe, mời nói'); nutNoi(true); canh(nghe); moNghe(nghe);
   }
@@ -930,6 +971,7 @@ const App = (() => {
   function ketNoi(p) {
     if (nghe !== p) return; clearTimeout(p.hen); clearTimeout(p.canh); nghe = null; nutNoi(false);
     if (p.loi) return;
+    if (!p.xong && !p.nay && !p.may && p.vet.includes('có nói')) return moiTai('Máy có nghe tiếng nhưng Google không trả chữ về.\n' + maMay(p));
     if (!p.xong && !p.nay) return noiTb('Chưa nghe thấy gì. Đưa điện thoại lại gần rồi bấm nói lại.\n' + maMay(p), true);
     noiTb('Nghe xong rồi. Xem lại rồi bấm lưu.'); if (to?.ngheXong) to.ngheXong(); else p.o.dispatchEvent(new Event('input', { bubbles: true }));
   }
