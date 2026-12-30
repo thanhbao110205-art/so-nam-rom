@@ -302,3 +302,16 @@ test('Album: bấm nút lùi của điện thoại thì về lại màn hình tr
   await p.evaluate(() => { [...document.querySelectorAll('[data-lam=albvu]')].find(b => /Vụ trước/.test(b.textContent)).click(); }); assert.equal(await p.evaluate(() => document.querySelectorAll('[data-lam=xemanh]').length), 1);
   await p.evaluate(() => history.back()); await p.waitForFunction(() => !/Album ảnh nhà/.test(document.querySelector('#man').textContent)); assert.match(await p.textContent('#man'), /Nói để ghi/);
 });
+/* Giao diện trên điện thoại hẹp: không tràn ngang, chữ không đè hình, ô ngày đủ chỗ, thanh dưới không dính chữ */
+for (const [w, h] of [[320, 568], [360, 640], [390, 750]]) test(`Giao diện ${w}x${h}: không tràn, không đè, không cắt chữ`, async () => {
+  await p.setViewportSize({ width: w, height: h });
+  const rong = () => p.evaluate(() => document.documentElement.scrollWidth);
+  for (const k of ['homnay', 'vu', 'ketqua', 'tailieu', 'caidat']) {
+    await p.click(`#nav [data-man=${k}]`); assert.ok(await rong() <= w, k + ' tràn ngang');
+    if (k === 'homnay') assert.ok(await p.evaluate(() => { const o = document.querySelector('.haidau h1'); return o.offsetHeight < parseFloat(getComputedStyle(o).fontSize) * 1.6 && o.scrollWidth <= o.clientWidth + 1; }), 'Ngày 13 phải nằm một hàng');
+    if (k === 'homnay' && h >= 640) assert.ok(await p.evaluate(() => document.querySelector('.luoi .o1:nth-child(2)').getBoundingClientRect().bottom <= document.querySelector('nav.duoi').getBoundingClientRect().top), 'hàng nút đầu phải thấy trọn, khỏi cuộn');
+    if (k === 'ketqua') assert.ok(await p.evaluate(() => { const r = document.createRange(), h = document.querySelector('.sochinh .lon .hm').getBoundingClientRect(); r.selectNodeContents(document.querySelector('.sochinh .lon b')); return [...r.getClientRects()].every(x => x.right <= h.left || x.top >= h.bottom); }), 'giỏ nấm đè lên chữ');
+    assert.ok(await p.evaluate(() => { const o = [...document.querySelectorAll('nav.duoi span')].map(x => x.getBoundingClientRect()); return o.every((x, i) => x.left >= 0 && x.right <= innerWidth && (!i || x.left >= o[i - 1].right)); }), 'chữ thanh dưới dính nhau');
+  }
+  await p.click('#nav [data-man=homnay]'); await moGhi(); assert.ok(await p.evaluate(() => document.querySelector('#to input[type=date]').offsetWidth) >= 160, 'ô ngày bị cắt mất năm');
+});
