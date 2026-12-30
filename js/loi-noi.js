@@ -4,7 +4,7 @@
 'use strict';
 const LoiNoi = (() => {
   const DONVI = { 'không': 0, 'một': 1, 'mốt': 1, 'hai': 2, 'ba': 3, 'bốn': 4, 'tư': 4, 'năm': 5, 'lăm': 5, 'nhăm': 5, 'sáu': 6, 'bảy': 7, 'bẩy': 7, 'tám': 8, 'chín': 9 };
-  const laSo = w => w in DONVI || ['mười', 'mươi', 'trăm', 'hăm', 'rưỡi', 'phẩy', 'chấm', 'linh', 'lẻ'].includes(w);
+  const laSo = w => w in DONVI || ['mười', 'mươi', 'trăm', 'hăm', 'băm', 'rưỡi', 'phẩy', 'chấm', 'linh', 'lẻ'].includes(w);
 
   /* Đổi một chuỗi chữ số liền nhau, ví dụ ['ba','mươi','ba'] thành 33 */
   function docCum(ws) {
@@ -15,10 +15,12 @@ const LoiNoi = (() => {
     if (ws[ws.length - 1] === 'rưỡi') { ruoi = true; ws = ws.slice(0, -1); }
     let tong = 0, i = 0;
     const it = ws.indexOf('trăm');
-    if (it > 0) { tong += DONVI[ws[it - 1]] * 100; i = it + 1; if (ruoi && i >= ws.length) { return tong + 50; } }
+    if (it >= 0) { tong += (it ? DONVI[ws[it - 1]] : 1) * 100; i = it + 1; if (ruoi && i >= ws.length) { return tong + 50; } } // "trăm rưỡi" là 150
     let r = ws.slice(i).filter(w => w !== 'linh' && w !== 'lẻ');
+    if (it >= 0 && r.length === 1 && r[0] in DONVI && ws.length - i === 1) return tong + DONVI[r[0]] * 10; // "trăm hai" là 120, "trăm lẻ hai" mới là 102
     if (r.length) {
       if (r[0] === 'hăm') tong += 20 + (r[1] in DONVI ? DONVI[r[1]] : 0);
+      else if (r[0] === 'băm') tong += 30 + (r[1] in DONVI ? DONVI[r[1]] : 0);
       else if (r[0] === 'mười') tong += 10 + (r[1] in DONVI ? DONVI[r[1]] : 0);
       else if (r[1] === 'mươi') tong += DONVI[r[0]] * 10 + (r[2] in DONVI ? DONVI[r[2]] : 0);
       else if (r.length >= 2 && r[0] in DONVI && r[1] in DONVI) tong += DONVI[r[0]] * 10 + DONVI[r[1]]; // "ba lăm" là 35
@@ -35,7 +37,7 @@ const LoiNoi = (() => {
     const ra = []; let i = 0; const so = w => w in DONVI && w !== 'không';
     while (i < ws.length) {
       let n = 1;
-      if (ws[i] === 'mười' || ws[i] === 'hăm') n = so(ws[i + 1]) ? 2 : 1;
+      if (['mười', 'hăm', 'băm'].includes(ws[i])) n = so(ws[i + 1]) ? 2 : 1;
       else if (ws[i + 1] === 'mươi') n = so(ws[i + 2]) ? 3 : 2;
       else if (ws[i] in DONVI && ws[i + 1] in DONVI && (!sauDong || i > 0 || ['lăm', 'mốt', 'nhăm'].includes(ws[i + 1]))) n = 2;
       if (ws[i + n] === 'rưỡi') n++;
@@ -44,22 +46,35 @@ const LoiNoi = (() => {
     return ra;
   }
 
+  /* Cách nói số ở chợ, đổi trước khi đọc: "hai chục rưỡi" 25, "chục ký" 10, "nửa ký" 0.5, "3 trăm" 300 */
+  const DV = 'ký|kí|kg|cân|thùng|xô|bình|gánh|đôi|triệu|tạ|cuộn|bịch|bao';
+  function soCho(s) {
+    const n = x => x in DONVI ? DONVI[x] : +x, MOT = '\\d+|một|hai|ba|bốn|tư|năm|sáu|bảy|bẩy|tám|chín';
+    return s.replace(new RegExp(`(^|\\s)((?:dòng|luống|hàng|số) (?:${MOT}) )?(?:(${MOT}|mấy|vài) )?chục(?: (rưỡi|mốt|hai|ba|bốn|tư|lăm|sáu|bảy|tám|chín)(?=\\s|$))?(?=\\s|$|[,.])`, 'g'), (ca, a, d, b, c) => b === 'mấy' || b === 'vài' ? ca : a + (d || '') + ((b ? n(b) : 1) * 10 + (c ? c === 'rưỡi' ? 5 : n(c) : 0)))
+      .replace(/(^|\s)(\d+) trăm(?: (rưỡi)(?=\s|$))?(?=\s|$|[,.])/g, (_, a, b, c) => a + (+b * 100 + (c ? 50 : 0)))
+      .replace(new RegExp(`(^|\\s)nửa (?=(?:${DV})(?:\\s|$|[,.]))`, 'g'), '$10.5 ')
+      .replace(/(^|\s)năm (?=(?:nay|ngoái|trước|sau|kia|rồi)(?:\s|$|[,.]))/g, '$1mùa ').replace(/(^|\s)hai (?=(?:bên|mép|đầu|phía)(?:\s|$|[,.]))/g, '$1cả ');
+  }
+
   /* Thay mọi cụm chữ số bằng chữ số thường */
   function doiSo(cau) {
-    const ws = cau.normalize('NFC').toLowerCase().replace(/(\d+) (?:phẩy|chấm) (\d+|một|hai|ba|bốn|tư|năm|lăm|sáu|bảy|tám|chín)(?=\s|$|[,.])/g, (_, a, b) => a + '.' + (DONVI[b] ?? b)).replace(/\b(\d{1,3})\.(\d{3})(?!\d)/g, '$1$2').replace(/(\d)\s*[.,]\s*(\d)/g, '$1.$2').replace(/%/g, ' phần trăm ').replace(/[,;!?]/g, ' , ').replace(/\.(?!\d)/g, ' , ').split(/\s+/).filter(Boolean);
+    const ws = soCho(cau.normalize('NFC').toLowerCase()).replace(/(\d+) (?:phẩy|chấm) (\d+|một|hai|ba|bốn|tư|năm|lăm|sáu|bảy|tám|chín)(?=\s|$|[,.])/g, (_, a, b) => a + '.' + (DONVI[b] ?? b)).replace(/\b(\d{1,3})\.(\d{3})(?!\d)/g, '$1$2').replace(/(\d)\s*[.,]\s*(\d)/g, '$1.$2').replace(/%/g, ' phần trăm ').replace(/[,;!?]/g, ' , ').replace(/\.(?!\d)/g, ' , ').split(/\s+/).filter(Boolean);
     const ra = []; let cum = [];
-    const xa = () => {
+    const xa = ke => {
       if (!cum.length) return;
+      if (cum[0] === 'trăm' && ra.at(-1) === 'phần') { ra.push(cum.shift()); if (!cum.length) return; } // "75 phần trăm"
+      if (cum.length === 1 && cum[0] === 'trăm' && /^(?:ngàn|nghìn|ký|kí|kg|cuộn)$/.test(ke || '')) { ra.push('100'); cum = []; return; }
       // "không" đứng một mình thường là "không tưới", "không mưa": giữ nguyên chữ
       if (cum.length === 1 && cum[0] === 'không') ra.push('không');
       else if (cum.every(w => ['linh', 'lẻ', 'phẩy', 'chấm', 'trăm', 'mươi'].includes(w))) ra.push(...cum);
       else if (cum[0] === 'rưỡi' && cum.length === 1) {
-        // "2 thùng rưỡi": cộng nửa vào số đứng trước đơn vị
-        for (let k = ra.length - 1; k >= 0 && k >= ra.length - 3; k--) if (/^\d+(\.\d+)?$/.test(ra[k])) { ra[k] = String(Number(ra[k]) + 0.5); break; }
+        // "ký rưỡi" không có số đứng trước là 1 ký rưỡi. "2 thùng rưỡi" thì cộng nửa vào số đứng trước đơn vị
+        if (new RegExp(`^(?:${DV})$`).test(ra.at(-1) || '') && !/^\d+(\.\d+)?$/.test(ra.at(-2) || '')) ra.splice(-1, 0, '1.5');
+        else for (let k = ra.length - 1; k >= 0 && k >= ra.length - 3; k--) if (/^\d+(\.\d+)?$/.test(ra[k])) { ra[k] = String(Number(ra[k]) + 0.5); break; }
       } else ra.push(...tachCum(cum, /^(?:dòng|luống|số|thứ|hàng)$/.test(ra.at(-1) || '')).map(c => String(docCum(c))));
       cum = [];
     };
-    for (const w of ws) { if (laSo(w)) cum.push(w); else { xa(); ra.push(w); } }
+    for (const w of ws) { if (laSo(w)) cum.push(w); else { xa(w); ra.push(w); } }
     xa();
     return ra.join(' ');
   }
@@ -67,6 +82,8 @@ const LoiNoi = (() => {
   /* Bỏ những số không phải số đo: "dòng 3", "đợt 1", "2 lần", "10 giờ", "3 người", "500 nghìn".
      Nếu để lại, câu "hái dòng 3 được 5 ký" sẽ bị hiểu thành hái 3 ký. Tạ thì đổi ra ký. */
   const boSoPhu = s => s
+    .replace(/( [^\s\d]\S*) tạ(?= )/g, '$1 1 tạ').replace(/ (\d+(?:\.\d+)?) tạ (\d{1,2})(?= (?:,|búp|dù|rồi|nữa|nấm|$)| $)/g, (_, ta, le) => ' ' + (+ta * 100 + (le.length === 1 ? +le * 10 : +le)) + ' ký') // "tạ hai" là 120 ký
+    .replace(/ (\d+) (ký|kí|kg|cân) ([1-9])(?: lạng| lượng)?(?= (?:,|búp|dù|rồi|nữa|nấm|tưới|mô|sáng|chiều|$)| $)/g, ' $1.$3 $2') // "2 ký 3" là 2,3 ký
     .replace(/ (\d+(?:\.\d+)?) tạ(?: (\d+(?:\.\d+)?)(?= (?:ký|kí|kg|cân)\s))?(?=\s)/g, (_, ta, le) => ' ' + (Number(ta) * 100 + Number(le || 0)))
     .replace(/ \d+(?:\.\d+)? (dòng|luống|lần|đợt|lứa|người|công|giờ|tiếng|phút|ngày|bữa|buổi|nghìn|ngàn|triệu|đồng)(?=\s)| (dòng|luống|lần|đợt|lứa|ngày|tháng|lô)(?: số| thứ)? \d+(?:\.\d+)?(?=\s)/g, (_, a, b) => ' ' + (a || b));
 
@@ -97,8 +114,15 @@ const LoiNoi = (() => {
   }
   const CUANEN = ['ngoaiSang', 'ngoaiChieu', 'amSang', 'amChieu', 'phNuoc', 'phRom', 'manNuoc', 'nhietU']; // những số đo chung cho cả nền, không riêng dòng nào
 
+  /* Sổ chỉ có buổi sáng và buổi chiều. Trưa, xế, tối tính là chiều, trừ khi câu đã nói riêng số buổi chiều */
+  function doiBuoi(s) {
+    s = s.replace(/ (?:hồi |lúc |buổi |bữa )?(?:sớm mai|sớm mơi|sáng sớm|sớm bửng|bửng sáng|hừng sáng|ban mai|hồi sớm)(?= )/g, ' sáng').replace(/ (?:xế chiều|chiều tối|chiều xế|xẩm tối|chạng vạng)(?= )/g, ' chiều');
+    return / chiều(?= )/.test(s) ? s.replace(/ (?:trưa|xế|tối)(?: nay)?( [^\d,]*)?( \d+(?:\.\d+)?)(?= .* chiều )/g, ' ') : s.replace(/ (?:xế trưa|trưa|xế|tối)(?= )/g, ' chiều');
+  }
   function doc(cau, gio = new Date().getHours()) {
-    const [con, kq] = doNgoai(' ' + doiSo(cau) + ' ', gio), s = boSoPhu(con);
+    const [con, kq] = doNgoai(' ' + doiSo(cau) + ' ', gio), s = boSoPhu(doiBuoi(con)).replace(/ (?:xịt|phun|xối)(?=(?: thêm| được)? \d+(?:\.\d+)? (?:thùng|xô|bình|gánh|đôi) )/g, ' tưới')
+      .replace(/ (đôi|gánh) nước(?= )/g, ' $1').replace(/( [^\s\d]\S*) (?:đôi|gánh)(?= )/g, '$1 1 đôi').replace(/ (\d+(?:\.\d+)?) (?:đôi|gánh)(?= )/g, (_, n) => ` ${n * 2} thùng`) // một đôi, một gánh là hai thùng
+      .replace(/ \d+(?:\.\d+)? (lít|khối)(?= )/g, ' $1'); // sổ ghi theo thùng, không đoán số lít ra thùng
     const nhiet = n => n !== null && n >= 10 && n <= 80;
     const chanNhiet = /tưới|hái|mưa|chiều|bán/;
     let v = sau(s, 'sáng', chanNhiet); if (nhiet(v)) kq.moSang = v;
@@ -111,21 +135,32 @@ const LoiNoi = (() => {
     else { v = sau(s, 'tưới', /hái|mưa|độ|mô/); if (v !== null && v <= 500) kq.tuoi = v; }
     if (/không (có )?mưa|hổng mưa|chưa mưa/.test(s)) kq.mua = 'không';
     else {
-      const m = s.match(/mưa[^0-9,]{0,12}?(nhỏ|nhẹ|lâm râm|ít|vừa|lớn|to|nhiều|nặng)(?=\s)/);
+      const m = s.match(/mưa[^0-9,]{0,12}?(nhỏ|nhẹ|lâm râm|râm râm|lâm thâm|lất phất|lắc rắc|lác đác|rỉ rả|phùn|bụi|sơ sơ|sương sương|chút|xíu|ít|vừa|lớn|to|bự|dữ|quá trời|tầm tã|trút|xối xả|ào ào|nhiều|nặng)(?=\s)/);
       v = sau(s, 'mưa', /tưới|hái|độ|mô/);
-      if (m) kq.mua = /nhỏ|nhẹ|râm|ít/.test(m[1]) ? 'nhỏ' : m[1] === 'vừa' ? 'vừa' : 'lớn';
+      if (m) kq.mua = /nhỏ|nhẹ|râm|thâm|lất phất|lắc rắc|lác đác|rỉ rả|phùn|bụi|sơ|sương|chút|xíu|ít/.test(m[1]) ? 'nhỏ' : m[1] === 'vừa' ? 'vừa' : 'lớn';
       else if (v !== null && v <= 500) kq.mua = v === 0 ? 'không' : v < 5 ? 'nhỏ' : v < 20 ? 'vừa' : 'lớn'; // số mm
     }
     v = sau(s, 'hái|cắt|thu', /tưới|mưa|độ|mô|lần/); if (v !== null && v <= 3000) kq.hai = v;
-    const a = s.match(/(?:ẩm|mô|bóp|dòng)[^0-9,]{0,20}?(khô|vừa|ướt)(?=\s)/);
+    /* Rơm khô, vừa, ướt. "Chưa khô" thì chưa biết ra sao nên thôi. Đang nói mua hay chở rơm thì không phải số đo */
+    const t = s.replace(/ (?:không|chưa|hết|đỡ|bớt)(?: (?:bị|còn|quá|thấy))? (?:khô|ướt|vừa)(?= )/g, ' ,').replace(/ (?:sũng nước|ướt sũng|(?:nước )?chảy (?:nước|thành|ròng)|nhão|đẫm)(?= )/g, ' ướt queo').replace(/ ráo (?:quảnh|queo|hoảnh)(?= )/g, ' khô queo').replace(/ rịn(?: nước)?(?= )/g, ' vừa tay');
+    const a = t.match(/ (khô|ướt|vừa) (?:queo|rang|khốc|ran|nhẹp|mem|nhem|chèm|tay)(?= )/) || t.match(/(?:ẩm|mô|bóp|dòng)[^0-9,]{0,20}?(khô|vừa|ướt)(?=\s)/)
+      || (/ (?:mua|chở|phơi|lô|cuộn|lấy|nhập)(?= )/.test(t) ? null : t.match(/ rơm[^0-9,]{0,14}? (khô|vừa|ướt)(?= )/)) || t.match(/^ *(?:bị |hơi |thấy |còn |thì )*(khô|ướt)(?= )/);
     if (a) kq.am = a[1];
     /* Máy nghe sót từ khóa ("tới 2 thùng", "được 5 ký") thì đoán theo đơn vị đứng sau số */
     const donVi = (dv, cam) => { const m = s.match(new RegExp(' ' + SO + ' (?:' + dv + ')(?=\\s)')); return m && !cam.test(s) ? Number(m[1]) : null; };
     if (kq.moSang === undefined && kq.moChieu === undefined) { v = donVi('độ(?! ẩm)', / ủ |trời|đêm|ngoài/); if (v !== null && v >= 20 && v <= 60) kq[gio < 12 ? 'moSang' : 'moChieu'] = v; }
     if (kq.tuoi === undefined) { v = donVi('thùng', /mua|thuốc|phân|vôi/); if (v !== null) kq.tuoi = v; }
     if (kq.hai === undefined) { v = donVi('ký|kí|kỹ|ki|kg|cân|kilô', /mua|bán|vôi|phân|cám|urê|rơm|thuốc|không hái|chưa hái/); if (v !== null && v <= 3000) kq.hai = v; }
+    /* Nhiều lần hái trong một câu thì cộng: "sáng hái 5 ký chiều hái 7 ký", "5 ký búp 3 ký dù". Nói "tổng cộng" hoặc nói lộn thì lấy số sau */
+    if (kq.tuoi && (s.match(/ tưới(?= )/g) || []).length > 1) { const ds = [...s.matchAll(new RegExp(` tưới[^\\d,]{0,14} ${SO} (?:thùng|xô|bình)(?= )`, 'g'))].map(m => +m[1]); if (ds.length > 1) kq.tuoi = ds.reduce((x, y) => x + y, 0); }
+    if (kq.hai !== undefined) {
+      const sua = s.match(new RegExp(` (?:lộn|nhầm|tổng cộng|tổng|cộng lại|cả thảy|hết thảy)[^\\d]{0,14} ${SO}(?= (?:ký|kí|kg|cân))`));
+      const KG = new RegExp(` ${SO} (?:ký|kí|kg|cân)(?= )(?! (?:phân|vôi|cám|urê|rơm|meo|thuốc|tro|trấu))`, 'g'), ds = []; let m;
+      while ((m = KG.exec(s))) if (!/ (?:bán|giá|ngàn|nghìn|đồng|triệu|mỗi|còn|bỏ|hư|trừ|mua|vôi|phân|cám|urê)(?: [^\s\d,]+)? ?$| (?:cho|biếu|tặng|để)(?: [^\s\d,]+){0,4} ?$/.test(s.slice(0, m.index))) ds.push(+m[1]);
+      if (sua) kq.hai = +sua[1]; else if (ds.length > 1) kq.hai = Math.round(ds.reduce((x, y) => x + y, 0) * 100) / 100;
+    }
     /* Bệnh, sâu. "Không thấy mốc" thì thôi */
-    const la = [['Mốc xanh', 'mốc xanh'], ['Mốc đen', 'mốc đen'], ['Nấm mực', 'nấm mực|nấm gió'], ['Nấm con chết', '(?:nấm con|nụ)[^,]{0,14}chết|chết (?:nấm con|nụ)'], ['Nhện, côn trùng', 'nhện|côn trùng|ruồi|con mạt']]
+    const la = [['Mốc xanh', 'mốc xanh'], ['Mốc đen', 'mốc đen'], ['Nấm mực', 'nấm mực|nấm gió'], ['Nấm con chết', '(?:nấm con|nụ|đinh ghim)[^,]{0,14}(?:chết|teo|rụng)|(?:chết|rụng|teo) (?:nấm con|nụ|đinh)|chết non'], ['Nhện, côn trùng', '(?:nhện|côn trùng|ruồi|mạt|kiến|mối|dòi|cuốn chiếu|ốc sên|bọ)(?= )']]
       .find(([, t]) => new RegExp(t).test(s) && !new RegExp('(?:không|hổng|chưa|hết)(?: (?:có|thấy|còn|bị))? (?:' + t + ')').test(s));
     if (la) kq.laThuong = la[0];
     return kq;
@@ -138,7 +173,8 @@ const LoiNoi = (() => {
   function docNhieu(cau, gio = new Date().getHours()) {
     let s = ' ' + doiSo(cau) + ' ';
     const hom = /hôm qua|bữa qua|bữa hôm qua/.test(s) && !/hôm nay|bữa nay|sáng nay|chiều nay/.test(s) ? -1 : 0;
-    s = s.replace(/ (?:hôm|bữa) qua(?=\s)/g, ' ').replace(/ (?:luống|hàng|rò) (?=(?:số |thứ )?\d)/g, ' dòng ').replace(/ dòng (?:số|thứ) (?=\d)/g, ' dòng ');
+    if (/ (?:hôm|bữa) qua /.test(s) && hom === 0) s = s.replace(/ (?:hôm|bữa) qua .*?(?= (?:hôm|bữa|sáng|chiều) nay |$)/g, ' ') + ' '; // kể cả hôm qua lẫn hôm nay thì chỉ ghi hôm nay
+    s = doiBuoi(s).replace(/( (?:mấy|các|những|\d+))? dòng đầu(?: tiên)?(?= )/g, (ca, a) => a ? ca : ' dòng 1').replace(/ (?:hôm|bữa) qua(?=\s)/g, ' ').replace(/ (?:luống|hàng|rò) (?=(?:số |thứ )?\d)/g, ' dòng ').replace(/ dòng (?:số|thứ) (?=\d)/g, ' dòng ');
     const day = (a, b) => { a = +a; b = +b; return b >= a && b - a <= 100 ? Array.from({ length: b - a + 1 }, (_, i) => a + i) : [a, b]; };
     s = s.replace(/ (?:từ )?dòng (\d+) (?:cho )?(?:đến|tới) (?:dòng )?(\d+)(?=\s)/g, (_, a, b) => ' @' + day(a, b).join('|') + '@')
       .replace(new RegExp(' dòng (\\d+)((?: (?:,|và|với) (?:dòng )?\\d+)+)(?=(?: ,)?(?: (?:đều|cùng|thì|là|bị|có|cũng))* (?:' + DONG_TU + '|khô|vừa|ướt|nóng|thấy|mỗi|không) )', 'g'), (_, a, b) => ' @' + [a, ...b.match(/\d+/g)].join('|') + '@')
@@ -147,6 +183,11 @@ const LoiNoi = (() => {
     const manh = s.split('@'), doan = [{ dong: [''], chu: manh[0] }];
     for (let i = 1; i < manh.length; i += 2) doan.push({ dong: manh[i].split('|'), chu: manh[i + 1] || ' ' });
     const rong = t => !/\d|khô|vừa|ướt|mốc|không|chưa|nhện|côn trùng|chết|mưa|nấm/.test(t);
+    // "bị mốc xanh dòng 5", "hái 5 ký dòng 2 hái 3 ký dòng 3": tên dòng nói sau cùng thì lời kể đứng trước là của dòng đó
+    const trong = t => !/[a-zà-ỹ\d]/.test(t), cuoi = doan.length - 1;
+    if (cuoi > 0 && doan.every(x => x.dong[0] !== '' || x === doan[0]) && trong(doan[cuoi].chu) && !/, *$/.test(doan[cuoi - 1].chu) && doan.slice(0, -1).every(x => Object.keys(doc(x.chu, gio)).length)) {
+      for (let i = cuoi; i > 0; i--) doan[i].chu = doan[i - 1].chu.replace(/ (?:ở|tại|trên|của|cho)(?: chỗ)? $/, ' '); doan[0].chu = ' ';
+    }
     for (let i = 1; i < doan.length; i++) {
       const tr = doan[i - 1], nay = doan[i], dauCau = i === 1;
       // "thấy mốc xanh ở dòng 3", "tưới 2 thùng cho dòng 3": lời kể đứng trước tên dòng
@@ -276,10 +317,12 @@ const LoiNoi = (() => {
       ve[i] = t; giu[i] = true;
     }
     // phần còn lại là số đo và nấm hái. Bỏ chữ chỉ ngày để số ngày không lẫn vào số đo
-    const con = ve.filter((_, i) => giu[i]).join(' , ').replace(/ (?:ngày|hôm|bữa)(?: mùng| mồng)? \d{1,2}(?: tháng |\/|-)\d{1,2}(?= )| \d{1,2}\/\d{1,2}(?:\/\d{2,4})?(?= )| (?:hôm |bữa |ngày )?thứ \d(?= )| (?:hôm|bữa) kia(?= )| (?:cách đây|cách nay) \d+ (?:ngày|bữa|hôm)(?= )/g, ' ');
+    const haiNgay = / (?:hôm|bữa) (?:qua|kia)(?= )/.test(goc) && / (?:hôm|bữa|sáng|chiều) nay(?= )/.test(goc);
+    const con = (haiNgay ? ve.filter((_, i) => giu[i]).join(' , ').replace(/ (?:hôm|bữa) (?:qua|kia)(?= ).*?(?= (?:hôm|bữa|sáng|chiều) nay |$)/g, ' ') + ' ' : ve.filter((_, i) => giu[i]).join(' , ')).replace(/ (?:ngày|hôm|bữa)(?: mùng| mồng)? \d{1,2}(?: tháng |\/|-)\d{1,2}(?= )| \d{1,2}\/\d{1,2}(?:\/\d{2,4})?(?= )| (?:hôm |bữa |ngày )?thứ \d(?= )| (?:hôm|bữa) kia(?= )| (?:cách đây|cách nay) \d+ (?:ngày|bữa|hôm)(?= )/g, ' ');
     const muc = docNhieu(con, gio).muc, hai = muc.filter(m => m.hai !== undefined), ban = goc.match(/ (?:bán|giá)[^,\d]{0,14} \d[^,]*/);
     if (hai.length && ban) { const g = docTien(ban[0] + ' '); if (g && g >= 5000 && g <= 300000) for (const m of hai) m.gia = g; }
-    return { viec, ngay: ngayChung, muc };
+    // "hôm qua mưa lớn hôm nay hái 5 ký": số đo đang giữ là của hôm nay
+    return { viec, ngay: haiNgay ? homNay : ngayChung, muc };
   }
   return { doc, docNhieu, gopNghe, doiSo, docNgay, docTien, docHet, MOC };
 })();

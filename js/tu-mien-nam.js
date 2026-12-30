@@ -3,7 +3,7 @@
    Muốn thêm từ: thêm một dòng vào LUAT, dạng [cách máy hay viết, chữ đúng]. Từ riêng của nhà thì thêm trong Cài đặt. */
 'use strict';
 const TuMienNam = (() => {
-  const SO = '(?:\\d+(?:[.,]\\d+)?|không|một|mốt|hai|ba|bốn|tư|năm|lăm|sáu|bảy|bẩy|tám|chín|mười|mươi|hăm|trăm|rưỡi|phẩy)';
+  const SO = '(?:\\d+(?:[.,]\\d+)?|không|một|mốt|hai|ba|bốn|tư|năm|lăm|sáu|bảy|bẩy|tám|chín|mười|mươi|hăm|băm|chục|trăm|rưỡi|phẩy)';
   const ROM = 'gom|gơm|gôm|gồm|rom|rôm|dơm|giơm|rơn|hơm|cơm|gương|rum', MEO = 'mai|mao|mẹo|bèo|neo|miu|mẻo|mêu|meu|mấy ô|me';
   /* Trong khuôn mẫu, mỗi cặp ngoặc tròn được giữ lại và gọi bằng $1, $2 ở phần chữ đúng */
   const LUAT = [
@@ -34,7 +34,7 @@ const TuMienNam = (() => {
     ['(?:móc|mộc|mất|mốt|mốc|mức) (?:xanh|sanh|xăn|xăng|san)', 'mốc xanh'], ['(?:móc|mộc|mất|mốt|mốc|mức) (?:đen|đeng|đeo)', 'mốc đen'],
     ['(?:nắm|nám|nâm) (mực|dù|búp|con|gió|rơm)', 'nấm $1'], ['(hái|cắt|bán|cân|trồng|thấy) (?:nắm|nám|nâm)', '$1 nấm'], ['(thấy|ra|lên|nhú) (?:lụ|nự|mụ)', '$1 nụ'],
     // cách nói miền Nam
-    ['(?:hổng|hông|hong|hỏng|hổn) (tưới|mưa|có|thấy|hái|ủ|đảo)', 'không $1'], ['bửa (nay|qua|kia|hổm)', 'bữa $1'],
+    ['(?:hổng|hông|hong|hỏng|hổn|hem|hêm|hôn) (tưới|mưa|có|thấy|hái|ủ|đảo)', 'không $1'], ['bửa (nay|qua|kia|hổm)', 'bữa $1'],
   ];
   const NHO = LUAT.map(([m, d]) => [new RegExp(`(^|[^\\p{L}\\d])(?:${m})(?=$|[^\\p{L}\\d])`, 'giu'), d]);
   /* "bóp nắm rơm" là nắm tay, không phải nấm rơm */

@@ -28,7 +28,7 @@ nghe('bữa nay trời mưa lớn, hái được 12 ký', [{ dong: '', mua: 'l�
 nghe('hái dòng 3 được 5 ký rồi hái thêm dòng 3 2 ký', [{ dong: '3', hai: 7 }]);
 nghe('sáng nay dòng 3 mô 42 dòng 4 mô 35 tưới 3 thùng cho cả nền', [{ dong: '', tuoi: 3 }, { dong: '3', moSang: 42 }, { dong: '4', moSang: 35 }]);
 nghe('sáng dòng 1 33, chiều dòng 1 35', [{ dong: '1', moSang: 33, moChieu: 35 }]);
-nghe('mô dòng 2 41 độ, dòng 7 hái 12 ký 5', [{ dong: '2', moSang: 41 }, { dong: '7', hai: 12 }]);
+nghe('mô dòng 2 41 độ, dòng 7 hái 12 ký 5', [{ dong: '2', moSang: 41 }, { dong: '7', hai: 12.5 }]);
 nghe('nụ dòng 6 bị chết nhiều', [{ dong: '6', laThuong: 'Nấm con chết' }]);
 nghe('cắt được dòng mười hai ba ký rưỡi', [{ dong: '12', hai: 3.5 }]);
 nghe('dòng ba năm ký, dòng bốn bảy ký', [{ dong: '3', hai: 5 }, { dong: '4', hai: 7 }]);

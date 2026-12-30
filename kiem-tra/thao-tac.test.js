@@ -25,7 +25,8 @@ afterEach(async () => { await c.close(); assert.deepEqual(loi, [], 'trang không
 
 const taiLai = async () => { await p.reload(); await p.waitForSelector('#nav button'); };
 const moGhi = () => p.click('.khoi [data-lam=ghiNgay]:not([data-id])');
-const luu = async () => { await p.click('#to button[type=submit]'); await p.waitForSelector('#to', { state: 'hidden' }); };
+/* Tờ ghi đóng trước, màn hình vẽ lại sau, nên phải chờ thông báo hoặc bảng "đã ghi" hiện ra rồi mới xem kết quả */
+const luu = async () => { await p.evaluate(() => { document.querySelector('#bao').hidden = true; }); await p.click('#to button[type=submit]'); await p.waitForSelector('#to', { state: 'hidden' }); await p.waitForFunction(() => ['#bao', '#hoi'].some(x => { const o = document.querySelector(x); return o && !o.hidden && o.textContent.trim(); })); };
 const con = bang => p.evaluate(async b => { const ten = Object.fromEntries((await Kho.tatCa('dong')).map(x => [x.id, x.ten])); return (await Kho.tatCa(b)).filter(x => !x.xoa).map(x => ({ ...x, dong: ten[x.dongId] || '' })); }, bang);
 const homQua = () => p.evaluate(() => TienIch.congNgay(TienIch.homNay(), -1));
 
@@ -123,7 +124,7 @@ test('Nhật ký gộp ngày có nhiều dòng đo, bấm vào xem từng dòng'
 
 /* ---------- Nói để ghi ---------- */
 /* Máy nghe giả: mỗi lần mở nghe thì chờ bài kiểm tra đưa chữ vào bằng noi(), rồi tự ngắt như điện thoại thật */
-const mayNghe = async () => { await p.addInitScript(() => { window.soLan = 0; window.webkitSpeechRecognition = class { start() { window.may = this; window.soLan++; } stop() { setTimeout(() => this.onend(), 5); } abort() { } }; }); await taiLai(); };
+const mayNghe = async () => { await p.addInitScript(() => { window.soLan = 0; window.SpeechRecognition = window.webkitSpeechRecognition = class { start() { window.may = this; window.soLan++; } stop() { setTimeout(() => this.onend(), 5); } abort() { } }; }); await taiLai(); };
 const noi = (...ds) => p.evaluate(async ds => { const m = window.may, n = window.soLan; m.onresult({ results: ds.map(x => [{ transcript: x }]) }); m.onend(); for (let i = 0; i < 60 && window.soLan === n; i++) await new Promise(ok => setTimeout(ok, 10)); return window.soLan > n; }, ds);
 const mon = () => p.evaluate(() => [...document.querySelectorAll('#hieu .mon')].map(x => x.querySelector('label').textContent.replace(/\s+/g, ' ').trim() + ' = ' + (x.querySelector('input')?.value ?? x.querySelector('.chumon').textContent)));
 const batDauNoi = async () => { await mayNghe(); await p.click('[data-lam=noiGhi]'); };
@@ -189,7 +190,7 @@ test('Ô nhỏ dưới nút cho biết hôm nay đã ghi tới đâu', async () 
   assert.match(await p.textContent('.o1[data-lam=ghiHai]'), /5 kg hôm nay/); assert.match(await p.textContent('.o1[data-lam=ghiNgay]'), /Hôm nay có ghi/);
 });
 test('Máy mới thì hỏi ai đang dùng, chọn xong không hỏi nữa', async () => {
-  await p.check('input[name=cd-nguoi][value="Mẹ"]', { force: true }); assert.equal(await p.locator('input[name=cd-nguoi]').count(), 0); await taiLai(); assert.equal(await p.locator('input[name=cd-nguoi]').count(), 0);
+  await p.click('input[name=cd-nguoi][value="Mẹ"]', { force: true }); assert.equal(await p.locator('input[name=cd-nguoi]').count(), 0); await taiLai(); assert.equal(await p.locator('input[name=cd-nguoi]').count(), 0);
 });
 test('Nói chỉ có hái thì không sinh ra dòng nhật ký trống, câu nói nằm ở lần hái', async () => {
   await batDauNoi(); await noi('dòng 2 hái 8 ký, dòng 3 thấy mốc đen'); await luu(); await p.click('#hoi [data-v=""]');
@@ -240,7 +241,7 @@ test('Việc kế tiếp trên màn hình đầu: bấm rồi OK là ghi ngày',
   await p.click('.viecnhanh [data-k=ngayAo]'); assert.match(await p.textContent('#to button[type=submit]'), /OK, đã làm/); await luu(); assert.ok((await vuDS())[0].ngayAo); assert.equal(await p.locator('.viecnhanh [data-k=ngayAo]').count(), 0);
 });
 test('Ghi số: phần Đo thêm lưu và mở lại đúng', async () => {
-  await moGhi(); await p.fill('#ngoaiSang', '27,5'); await p.fill('#phRom', '7'); await luu(); const [n] = await con('nhatky'); assert.deepEqual([n.ngoaiSang, n.phRom], ['27.5', '7']); await moGhi(); assert.equal(await p.inputValue('#ngoaiSang'), '27,5');
+  await moGhi(); await p.click('.dothem > summary'); await p.fill('#ngoaiSang', '27,5'); await p.fill('#phRom', '7'); await luu(); const [n] = await con('nhatky'); assert.deepEqual([n.ngoaiSang, n.phRom], ['27.5', '7']); await moGhi(); assert.equal(await p.inputValue('#ngoaiSang'), '27,5');
 });
 test('Mở vụ mới kèm số đo: nền đang chạy giữ số đo của nó và máy nói rõ vụ nào', async () => {
   await batDauNoi(); await noi('hôm nay ủ rơm, ngoài trời 32 độ'); await luu(); const v = await vuDS(), nk = await con('nhatky'), cu = v.find(x => !x.uBatDau); assert.equal(nk[0].vuId, cu.id); assert.ok((await p.textContent('#hoi')).includes('32 độ, ' + cu.ten));
