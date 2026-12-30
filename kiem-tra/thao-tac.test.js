@@ -395,3 +395,12 @@ test('Cài đặt: hiện số phiên bản, bấm kiểm tra thì biết đã m
   await p.route('**/sw.js*', r => r.fulfill({ contentType: 'text/javascript', body: "const BAN = 'nam-rom-v999';" })); await p.click('[data-lam=xemBan]'); await p.waitForFunction(() => /bản 999/.test(document.querySelector('#bao').textContent));
   await p.unroute('**/sw.js*'); await p.route('**/sw.js*', r => r.abort()); await p.click('[data-lam=xemBan]'); await p.waitForFunction(() => /Chưa kiểm tra được/.test(document.querySelector('#bao').textContent));
 });
+test('Nói: máy nghe mà không trả chữ thì sau ít giây báo rõ, kèm mã để gửi người nhà', async () => {
+  await p.clock.install(); await batDauNoi(); await p.evaluate(() => { window.may.onstart?.(); window.may.onaudiostart?.(); });
+  await p.clock.runFor(13000); const c = await p.textContent('#nghe'); assert.match(c, /không trả chữ/); assert.match(c, /Mã máy: mở, thu được tiếng/); assert.match(c, /bàn phím|Ghi số/); assert.match(await p.textContent('#nutnoi'), /Bấm để nói/);
+});
+test('Nói: đang ra chữ thì đồng hồ canh không ngắt ngang', async () => {
+  await p.clock.install(); await batDauNoi();
+  for (const chu of ['mô', 'mô sáng', 'mô sáng 33']) { await p.clock.runFor(5000); await p.evaluate(t => { const x = [{ transcript: t }]; window.may.onresult({ results: [x] }); }, chu); }
+  assert.match(await p.textContent('#nutnoi'), /Nói xong/);
+});

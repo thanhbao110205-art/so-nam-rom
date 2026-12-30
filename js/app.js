@@ -5,7 +5,7 @@ const App = (() => {
   const T = TienIch, H = HinhVe, s = T.sach, ic = H.icon, hm = HinhMau.ve, $ = q => document.querySelector(q);
 
   /* Số phiên bản hiện trong Cài đặt. Phải trùng số ở dòng BAN trong sw.js, có bài kiểm tra canh việc này */
-  const PHIENBAN = { so: 18, ngay: '30/12/2026' };
+  const PHIENBAN = { so: 19, ngay: '30/12/2026' };
 
   /* ---------- 1. TRẠNG THÁI ---------- */
   let man = 'homnay', vuXem = null, d = {}, tam = false, dangGui = false, loiGui = '', caiNgay = null, dangTroi = false, loiTroi = '', tim = '', albVu = '', albXem = 'lua', nhomTL = -1, nganTL = 'kn', yeuTo = 'luoi';
@@ -884,25 +884,37 @@ const App = (() => {
   }
   const noiTb = (chu, loi) => { const n = $('#nghe'); if (n) { n.textContent = chu; n.classList.toggle('loi', !!loi); } };
   const oNoi = () => $('#' + (to?.cauVao || 'cauNoi'));
-  function dungNoi() { const p = nghe; nghe = null; if (p) { clearTimeout(p.hen); try { p.r?.abort ? p.r.abort() : p.r?.stop(); } catch (e) { } } nutNoi(false); } // bỏ ngang, không nghe nữa
+  function dungNoi() { const p = nghe; nghe = null; if (p) { clearTimeout(p.hen); clearTimeout(p.canh); try { p.r?.abort ? p.r.abort() : p.r?.stop(); } catch (e) { } } nutNoi(false); } // bỏ ngang, không nghe nữa
   function nutNoi(dang) { const b = $('#nutnoi'); if (b) { b.classList.toggle('dang', dang); b.querySelector('span').textContent = dang ? 'Nói xong' : oNoi()?.value.trim() ? 'Nói thêm' : to?.cauVao === 'ghiChu' ? 'Bấm để nói mô tả' : 'Bấm để nói'; } }
+  /* Có máy (nhất là điện thoại không đủ dịch vụ Google) nhận lệnh nghe rồi im luôn, không chữ, không báo lỗi.
+     Canh 12 giây không ra chữ thì tự dừng và nói rõ. "Mã máy" ghi lại máy đã làm tới bước nào, để người nhà gửi đi nhờ sửa */
+  function canh(p) {
+    clearTimeout(p.canh);
+    p.canh = setTimeout(() => {
+      if (nghe !== p || p.xong || p.nay) return;
+      try { p.r.abort(); } catch (e) { }
+      p.loi = true; noiTb('Máy nghe nhưng không trả chữ về.\n1. Thử bấm vào ô chữ bên dưới rồi bấm hình micro trên bàn phím.\n2. Hoặc đóng lại, bấm Ghi số để nhập tay.\n' + maMay(p), true); ketNoi(p);
+    }, 12000);
+  }
+  const maMay = p => 'Mã máy: ' + ([...new Set(p.vet)].join(', ') || 'không phản hồi') + '.';
   function batNoi() {
     if (nghe) { const p = nghe; p.xongRoi = true; clearTimeout(p.hen); p.hen = setTimeout(() => ketNoi(p), 1200); try { p.r.stop(); } catch (e) { } return; } // chờ máy trả nốt chữ cuối
     imDi(); const SR = window.SpeechRecognition || window.webkitSpeechRecognition, o = oNoi();
     if (!SR) { noiTb('Trình duyệt này chưa nghe trực tiếp được. ' + THAY, true); return; }
-    nghe = { SR, o, goc: o.value.trim(), xong: '', nay: '', luc: Date.now(), dau: Date.now(), trong: 0 };
-    noiTb('Đang nghe, mời nói'); nutNoi(true); moNghe(nghe);
+    nghe = { SR, o, goc: o.value.trim(), xong: '', nay: '', luc: Date.now(), dau: Date.now(), trong: 0, vet: [] };
+    noiTb('Đang nghe, mời nói'); nutNoi(true); canh(nghe); moNghe(nghe);
   }
   function moNghe(p) {
     const r = p.r = new p.SR(); r.lang = 'vi-VN'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 5; // xin vài cách nghe, rồi chọn cách có nhiều chữ của nghề nhất
+    for (const [sk, ten] of [['onstart', 'mở'], ['onaudiostart', 'thu được tiếng'], ['onsoundstart', 'có tiếng'], ['onspeechstart', 'có nói']]) r[sk] = () => p.vet.push(ten);
     r.onresult = e => {
-      if (nghe !== p) return;
+      if (nghe !== p) return; clearTimeout(p.canh); p.vet.push('có chữ');
       p.nay = LoiNoi.gopNghe(Array.from(e.results, x => TuMienNam.chonNghe(Array.from(x, y => y.transcript), cd.tuRieng))); p.luc = Date.now(); p.trong = 0;
       p.o.value = [p.goc, TuMienNam.sua([p.xong, p.nay].filter(Boolean).join(' '), cd.tuRieng)].filter(Boolean).join(', '); if (to) { to.daSua = true; to.mayNghe = p.o.value; luuNhap(); }
       noiTb('Đang nghe, cứ nói tiếp'); p.o.dispatchEvent(new Event('input', { bubbles: true }));
     };
     r.onerror = e => {
-      if (nghe !== p) return;
+      if (nghe !== p) return; p.vet.push('lỗi ' + e.error);
       if (/^(service-)?not-allowed$/.test(e.error)) { if (p.xong || p.nay) p.xongRoi = true; else { p.loi = p.doQuyen = true; noiTb('Đang xem quyền dùng micro'); } return; } // đã nghe được rồi mới bị từ chối là do mở lại nhiều lần, không phải thiếu quyền
       if (LOINGHE[e.error]) { p.loi = true; noiTb(LOINGHE[e.error], true); }
     };
@@ -916,9 +928,9 @@ const App = (() => {
     try { r.start(); } catch (e) { p.loi = true; noiTb('Chưa nghe được. ' + THAY, true); ketNoi(p); }
   }
   function ketNoi(p) {
-    if (nghe !== p) return; clearTimeout(p.hen); nghe = null; nutNoi(false);
+    if (nghe !== p) return; clearTimeout(p.hen); clearTimeout(p.canh); nghe = null; nutNoi(false);
     if (p.loi) return;
-    if (!p.xong && !p.nay) return noiTb('Chưa nghe thấy gì. Đưa điện thoại lại gần rồi bấm nói lại.', true);
+    if (!p.xong && !p.nay) return noiTb('Chưa nghe thấy gì. Đưa điện thoại lại gần rồi bấm nói lại.\n' + maMay(p), true);
     noiTb('Nghe xong rồi. Xem lại rồi bấm lưu.'); if (to?.ngheXong) to.ngheXong(); else p.o.dispatchEvent(new Event('input', { bubbles: true }));
   }
   /* Đọc to lại cho người khó đọc chữ. Máy không có giọng tiếng Việt thì thôi */
